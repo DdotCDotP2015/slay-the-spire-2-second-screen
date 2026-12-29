@@ -1,13 +1,15 @@
 # Slay the Spire 2 Second Screen
 
-Play Slay the Spire 2 from the bottom screen of the AYN Thor. Your hand, potions, rewards, events and rest sites are there to tap, drawn with the game's own art. It runs in [DroidDeck](https://gitlab.com/droiddeck/DroidDeck).
+A second screen companion app for dual screen devices using [DroidDeck](https://gitlab.com/droiddeck/DroidDeck). Built and tested on AYN Thor Max.
+
+Moves all frequent actions to the bottom screen so you can use them more naturally, you can still use the controller style controls of your handheld as well.
 
 ![Both screens of the Thor: a card aimed at an enemy on top, the same card raised in the hand below](docs/screenshot.png)
 
 ## What you need
 
-- An AYN Thor with DroidDeck. Other dual-screen devices have not been tried.
-- Slay the Spire 2 on Steam, installed in DroidDeck. Made for v0.115.0, the beta branch. It should also run on v0.111.1, but that has not been tried yet.
+- An AYN Thor with DroidDeck. Other dual-screen devices may work but I've not tested it.
+- Slay the Spire 2 on Steam, installed in DroidDeck. Made for v0.115.0, the beta branch. It should also run on v0.111.1, but again I've not tried.
 
 Multiplayer has not been tested.
 
@@ -20,9 +22,8 @@ Everything is in one file, `sts2-second-screen.ddcompanion`, on the [Releases pa
 3. In DroidDeck's Library, hold the game to open its page. Under Launch > Settings > Bottom-screen companion, pick Slay the Spire 2 Second Screen. DroidDeck puts the mod in the game's `mods` folder.
 4. Start the game from DroidDeck. The first time, the game asks whether mods may load; allow them and start it again.
 
-Turning the companion off takes the mod out again. If the mod is also installed from the Steam Workshop, the game loads the newer of the two.
+Turning the companion off takes the mod out again. If the mod is also installed from the Steam Workshop (not yet submitted), the game should load the newer of the two.
 
-**Your saves:** the game keeps modded progress apart from normal progress, and copies the normal progress across the first time. Keep the game on the same Steam branch as on your other devices: an older version rewrites a newer save in its older format, and Steam Cloud passes that on.
 
 ## In a fight
 
@@ -39,7 +40,6 @@ Rewards, events, rest sites, treasure and every "choose a card" screen appear on
 - **Final choices take two taps:** the first marks it, the second takes it. An event option that would kill you glows red and says so.
 - **Rewards, Skip, Proceed, Back and Confirm take one tap.** So does picking cards when the game asks you to confirm afterwards.
 - **Read a card:** hold it. A list that fades at the bottom scrolls.
-- **On the top screen:** shopping, the map, relics and the Crystal Sphere game.
 
 ## Something wrong, or an idea?
 
