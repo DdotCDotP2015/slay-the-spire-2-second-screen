@@ -2,11 +2,12 @@
   "format": 1,
   "id": "sts2-second-screen",
   "name": "Slay the Spire 2 Second Screen",
-  "version": "0.6.2",
+  "version": "0.7.0",
   "author": "DdotCDotP2015",
-  "description": "Play Slay the Spire 2 from the bottom screen: your hand, potions, rewards, events and rest sites, drawn with the game's own art. Needs the Second Screen mod.",
+  "description": "Play Slay the Spire 2 from the bottom screen: your hand, potions, rewards, events and rest sites, drawn with the game's own art. Adds its own mod to the game, and removes it when turned off.",
   "games": [{ "steam": 2868840 }],
   "page": "page/index.html",
   "link": { "connect": "tcp://127.0.0.1:8779", "framing": "lines", "token": true, "hello": "auth {token}" },
+  "install": { "files": [{ "from": "game/SecondScreen", "to": "mods/SecondScreen" }] },
   "permissions": ["commands"]
 }

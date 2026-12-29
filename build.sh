@@ -1,7 +1,7 @@
 #!/bin/bash
-# Builds the mod and the DroidDeck companion package into dist/.
+# Builds the mod and the DroidDeck companion package, which carries the mod, into dist/.
 #   ./build.sh                  both
-#   ./build.sh --package-only   only the companion package
+#   ./build.sh --package-only   only the companion package, with the mod as last built
 # Needs the .NET 9 SDK in tools/dotnet (or DOTNET), and sts2.dll and GodotSharp.dll from the installed game in work/ref.
 # Libraries of other supported game versions go in work/ref-<version>: the mod must come out the same file for each.
 set -euo pipefail
@@ -39,11 +39,14 @@ if [ -z "${1:-}" ]; then
     cp -R "$root/dist/SecondScreen" "$root/workshop/content"
 fi
 
+[ -f "$root/dist/SecondScreen/SecondScreen.dll" ] || die "The mod is not built yet; run ./build.sh first."
+cmp -s "$root/mod/SecondScreen.json" "$root/dist/SecondScreen/SecondScreen.json" || die "The built mod is out of date; run ./build.sh first."
 stage="$(mktemp -d "$root/work/package.XXXXXX")"
 trap 'rm -rf "$stage"' EXIT
-mkdir "$stage/page"
+mkdir "$stage/page" "$stage/game"
 cp "$root/companion/companion.json" "$stage/"
 cp "$root/panel/index.html" "$stage/page/"
-(cd "$stage" && zip -qXD new.zip companion.json page/index.html)
+cp -R "$root/dist/SecondScreen" "$stage/game/"
+(cd "$stage" && zip -qXDr new.zip companion.json page game)
 mv -f "$stage/new.zip" "$root/dist/sts2-second-screen.ddcompanion"
 echo "Built dist/sts2-second-screen.ddcompanion"

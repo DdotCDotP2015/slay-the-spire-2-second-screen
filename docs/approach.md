@@ -16,7 +16,7 @@ The same shape as the Void War companion. Only the game side changes: a normal m
 
 - **Mod:** one folder, `mods/<id>/`, with `<id>.json` and `<id>.dll`. No game file is changed, and no `.pck` is needed.
 - **Manifest:** `affects_gameplay: false`, `has_pck: false`.
-- **Panel:** a DroidDeck companion package, as before.
+- **Panel:** a DroidDeck companion package, as before. Since 0.7.0 it also carries the mod in `game/`: DroidDeck copies it into `mods/SecondScreen` when the companion is turned on and removes it when it is turned off.
 
 ## Decisions
 
@@ -43,6 +43,8 @@ The same shape as the Void War companion. Only the game side changes: a normal m
 - Mods loading and the port being reachable under Proton: **proven on the Thor on 2026-12-29** with v0.111.1. Answers took 6 to 25 ms; a 1000 × 760 card picture took about 150 ms.
 - **Game versions and saves.** The PC's save was format 27 (beta) and v0.111.1 uses 24. The first launch on the Thor, before the mod was allowed to load, rewrote it as 24 and dropped what it didn't know. Fixed the same day: the Thor moved to `public-beta` (v0.115.0, build 27301894, save format 27) and the save was restored from the backup. Both devices need the same branch.
 - **Game updates break mods.** Existing mods needed fixes for v0.107, v0.111, v0.113, v0.114 and v0.115. Catch failures per screen so that one break does not take the panel down.
+- **Don't also copy the mod into the game by hand.** DroidDeck keeps a file it replaces and puts it back when the companion is turned off, so the old mod would return.
+- **Workshop and package together:** the game loads the newer version, or the one in `mods` when they are equal. Read in the game's code, not tried.
 - **Modded saves are separate.** The game copies normal progress across on the first modded launch; after that the two do not mix (patch notes, v0.108.0 and v0.111.1).
 - `ModStorage` and `extra_dlls` arrive in v0.115 (beta), which the Thor now runs.
 
@@ -66,7 +68,14 @@ The same shape as the Void War companion. Only the game side changes: a normal m
 
 ## Tested
 
-0.6.2 on the Thor, v0.115.0, 29 December 2026, after a full code review:
+0.7.0 on the Thor, v0.115.0, 29 December 2026, the one-step install, starting without a `mods` folder:
+
+- Installing the package adds the mod; turning the companion off removes it and the `mods` folder; turning it on brings back the same files.
+- The game loads the mod from there, the panel connects, shows a run and picks up a card.
+- Installing the package again with the game open leaves the panel connected.
+- Not tested: importing the file through DroidDeck's own menus, the game's first-time question about mods, and a Workshop copy alongside.
+
+0.6.2 on the Thor, same day and game version, after a full code review:
 
 - By touch or by the panel's commands: a card that changed after it was asked for is refused under its old key and drawn under the new one; a potion aimed on the top screen is not taken for one cancelled earlier; a double tap on Confirm leaves the turn alone; End turn works in the fight after one that was won just after ending the turn; holding a card in a pack enlarges it; the empty bottle is still there after leaving a run and entering again. Also card reward, card packs and an upgrade grid of 20.
 - Twelve pick-ups by touch cost 0 to 2 late frames in about 537; none late at rest (359). Commands sent from a script at the same time cost more, so time with touches only.
