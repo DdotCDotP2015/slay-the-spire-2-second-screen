@@ -122,6 +122,7 @@ public static class GameState
             exhaust = mine.ExhaustPile.Cards.Count,
             selected = Commands.Selected() is { } held ? IdOf(held) : (int?)null,
             thrown = Commands.Thrown() is { } potion ? me.PotionSlots.ToList().IndexOf(potion) : (int?)null,
+            target = Commands.Target(),
             hand = cards.Select(c => Card(c, PileType.Hand, canAct, pickable, picked)).ToList(),
             picking = picking ? new
             {

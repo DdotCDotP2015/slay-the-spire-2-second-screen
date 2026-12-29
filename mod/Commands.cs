@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Godot;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
@@ -10,6 +11,7 @@ using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
 
 namespace SecondScreen;
 
@@ -21,6 +23,7 @@ public static class Commands
     private static CardModel? _next;
     private static ulong _nextUntil;
     private static PotionModel? _thrown;
+    private static ulong _aimUntil, _fireUntil;
 
     // Picks a card up in the game, as its number keys do: it then waits for a tap on the top screen.
     public static string? Select(int cardId)
@@ -30,13 +33,23 @@ public static class Commands
         if (!card.CanPlay()) return "That card can't be played now";
         PutDown();
         _next = card;
-        _nextUntil = Time.GetTicksMsec() + 500;
+        _nextUntil = _aimUntil = Time.GetTicksMsec() + 500;
+        return null;
+    }
+
+    // The second tap: attacks the enemy being aimed at. It may come before the game has started aiming.
+    public static string? Fire()
+    {
+        if (GameState.Me() is not { } me || !Ready(me)) return NotNow;
+        if (Selected() == null && Thrown() == null) return NotNow;
+        _fireUntil = Time.GetTicksMsec() + 500;
         return null;
     }
 
     // A card just put down holds the hand until the end of the frame, so the next one may have to wait for it.
     public static void OnFrame()
     {
+        Aim();
         if (_next is not { } card || NPlayerHand.Instance is not { } hand) return;
         if (Time.GetTicksMsec() > _nextUntil) _next = null;
         if (_next == null || hand.InCardPlay) return;
@@ -46,6 +59,37 @@ public static class Commands
         TouchMode();
         hand._UnhandledInput(new InputEventAction { Action = Shortcuts[place], Pressed = true });
     }
+
+    // Aiming starts wherever the pointer was left. When that is not on an enemy, the pointer goes to the first one.
+    private static void Aim()
+    {
+        ulong now = Time.GetTicksMsec();
+        if (now > _aimUntil && now > _fireUntil) return;
+        if (NTargetManager.Instance is not { IsInSelection: true } aim) return;
+        if (Hovered(aim) != null)
+        {
+            _aimUntil = 0;
+            if (now > _fireUntil) return;
+            _fireUntil = 0;
+            aim._Input(new InputEventAction { Action = MegaInput.select, Pressed = true });
+        }
+        else if (now <= _aimUntil && NCombatRoom.Instance?.CreatureNodes
+                     .Where(n => n.Entity is { IsEnemy: true, IsHittable: true } && n.Hitbox.IsVisibleInTree() && aim.AllowedToTargetNode(n)).MinBy(n => n.Hitbox.GlobalPosition.X) is { } enemy)
+        {
+            // The arrow follows the pointer itself, so that has to move; the event makes the enemy notice at once.
+            var view = enemy.GetViewport();
+            var spot = enemy.Hitbox.GetGlobalTransformWithCanvas() * (enemy.Hitbox.Size / 2);
+            view.WarpMouse(spot);
+            var at = view.GetScreenTransform() * spot;
+            Input.ParseInputEvent(new InputEventMouseMotion { Position = at, GlobalPosition = at });
+        }
+    }
+
+    // The enemy the arrow is on, by name.
+    public static string? Target() =>
+        NTargetManager.Instance is { IsInSelection: true } aim && Hovered(aim) is NCreature { Entity: { IsEnemy: true } enemy } ? enemy.Name : null;
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "get_HoveredNode")] private static extern Node? Hovered(NTargetManager aim);
 
     private static readonly StringName[] Shortcuts =
     [
@@ -70,6 +114,7 @@ public static class Commands
     {
         var held = Selected();
         _next = null;
+        _aimUntil = _fireUntil = 0;
         if (NTargetManager.Instance is { IsInSelection: true } aim) aim.CancelTargeting();
         if (held != null) NPlayerHand.Instance?.TryCancelCardPlay(held);
         return null;
@@ -104,6 +149,7 @@ public static class Commands
         PutDown();
         TouchMode();
         _thrown = potion;
+        if (GameState.Aims(potion.TargetType) == "enemy") _aimUntil = Time.GetTicksMsec() + 500;
         // The game's own Use button: a potion that needs a target then waits for a tap on the top screen.
         TaskHelper.RunSafely(holder.UsePotion());
         return null;

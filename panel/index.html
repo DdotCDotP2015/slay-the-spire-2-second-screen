@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Slay the Spire 2 Second Screen</title>
 <style>
-  :root { --ink:#f3ead2; --dim:#a9a28c; --gold:#efc851; --panel:#22313c; --edge:#3f5563; --red:#c8372d; --blue:#6fb7e0; --bad:#e2735f; }
+  :root { --ink:#fff6e2; --dim:#a9a28c; --gold:#efc851; --panel:#22313c; --edge:#3f5563; --red:#c8372d; --blue:#6fb7e0; --bad:#e2735f; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html, body { margin:0; height:100%; overflow:hidden; background:#131a20; color:var(--ink); font:14px/1.25 Georgia, "Noto Serif", serif; font-variant-numeric:lining-nums; user-select:none; -webkit-user-select:none; touch-action:manipulation; }
+  html, body { margin:0; height:100%; overflow:hidden; background:#131a20; color:var(--ink); font:15px/1.2 Game, Georgia, "Noto Serif", serif; font-variant-numeric:lining-nums; user-select:none; -webkit-user-select:none; touch-action:manipulation; }
   [hidden] { display:none !important; }
   img { display:block; pointer-events:none; }
   #fight { height:100%; display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:5px; padding:5px; }
@@ -49,37 +49,51 @@
   #ctop .potions { display:flex; gap:4px; }
   #cbody { min-height:0; overflow:auto; touch-action:pan-y; }
   #cbody.more { -webkit-mask-image:linear-gradient(#000 80%,#0003); }
-  #cfoot { display:flex; justify-content:flex-end; gap:8px; }
+  #cfoot { display:flex; align-items:center; justify-content:flex-end; gap:8px; }
+  #cfoot .back { margin-right:auto; }
+  #cfoot .hex { margin:0 auto; }
   #cfoot:empty { display:none; }
-  #cfoot .btn { min-width:130px; min-height:50px; }
   .rows { min-height:100%; display:flex; flex-direction:column; justify-content:center; gap:6px; }
-  .pick { display:flex; align-items:center; gap:10px; min-height:52px; padding:6px 12px; border:2px solid var(--edge); border-radius:9px; background:var(--panel); }
-  .pick img { width:40px; height:40px; object-fit:contain; flex:none; }
-  .pick b { font-size:16px; }
-  .pick p { margin:1px 0 0; color:#d5cdb6; white-space:pre-line; }
-  .pick.no { opacity:.5; }
-  .pick.deadly { border-color:var(--bad); }
-  .pick.on, .ware.on { border-color:var(--gold); box-shadow:0 0 8px #efc85199; }
+  /* The game's own boxes, stretched as the game does: corners keep their shape. */
+  .pick { display:flex; align-items:center; gap:10px; min-height:58px; padding:7px 22px; border:0 solid transparent; text-shadow:1px 1px 0 #0006; }
+  .pick.plate { min-height:54px; padding:5px 18px; }
+  .pick img { width:42px; height:42px; object-fit:contain; flex:none; }
+  .pick b, .pick p { font-size:16px; }
+  .pick b { color:var(--gold); letter-spacing:.4px; }
+  .pick.plate b { color:inherit; }
+  .pick p { margin:0; white-space:pre-line; }
+  .pick.no { filter:saturate(.25) brightness(.75); }
+  .pick.no:not(.plate) b { color:#ff5555; }
+  #choice.ancient { background:#2b4349; }
+  .pick.deadly { filter:drop-shadow(0 0 5px #ff5555); }
+  .pick.on { filter:brightness(1.15) drop-shadow(0 0 4px var(--gold)); }
+  .camp { min-height:100%; display:flex; flex-wrap:wrap; justify-content:center; align-content:center; gap:12px 8px; }
+  .site { flex:0 1 168px; min-width:120px; display:flex; flex-direction:column; align-items:center; text-align:center; }
+  .many .site { flex-basis:122px; min-width:0; }
+  .site img { width:100%; aspect-ratio:256/169; object-fit:contain; transition:transform .12s; }
+  .site b { margin-top:3px; font-size:18px; letter-spacing:.8px; color:#d4b65b; text-shadow:0 0 4px #000,0 0 4px #000; }
+  .site p { margin:2px 0 0; }
+  .site.no img { filter:grayscale(1) brightness(.6); }
+  .site.on img { transform:scale(1.05); filter:drop-shadow(0 0 3px #ffb300) drop-shadow(0 0 6px #ffb300); }
   .fan { height:100%; display:flex; justify-content:center; align-items:center; gap:4px; }
   .fan > div { height:100%; flex:0 1 auto; aspect-ratio:340/470; min-width:0; padding-top:14px; transition:transform .16s; }
   .fan img, .grid.deck img, .pack img { width:100%; height:100%; object-fit:contain; }
   .fan .on { transform:translateY(-10px); }
   .on > img { filter:drop-shadow(0 0 7px #fff3c4) drop-shadow(0 0 3px var(--gold)); }
-  .shop { height:100%; display:grid; grid-template-columns:repeat(7,1fr); grid-auto-rows:minmax(0,1fr); gap:5px; }
-  .ware { min-width:0; min-height:0; display:flex; flex-direction:column; align-items:center; padding:3px; border:2px solid var(--edge); border-radius:8px; background:var(--panel); }
-  .ware > div { flex:1; min-height:0; width:100%; display:grid; place-items:center; text-align:center; font-size:12px; overflow:hidden; }
-  .ware img { max-width:100%; max-height:100%; min-height:0; object-fit:contain; }
-  .ware img.thing { width:46px; height:46px; }
-  .ware b { color:var(--gold); }
-  .ware.sale b { color:#8fdc7a; }
-  .ware.no { opacity:.5; }
   .packs { height:100%; display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:8px; }
   .pack { min-height:0; min-width:0; display:flex; flex-direction:column; align-items:center; gap:2px; padding:4px; border:2px solid var(--edge); border-radius:9px; background:var(--panel); }
   .pack > div { flex:1; min-height:0; width:100%; }
-  .offer { height:calc(100vh - 76px); display:flex; gap:14px; align-items:center; justify-content:center; font-size:16px; }
-  .offer > img.big { width:auto; height:100%; min-width:0; object-fit:contain; }
-  .offer > img { width:96px; height:96px; object-fit:contain; }
-  .offer p { white-space:pre-line; max-width:320px; }
+  .btnart { position:relative; flex:none; height:68px; }
+  .btnart img { position:absolute; inset:0; width:100%; height:100%; }
+  .btnart b { position:absolute; inset:0; display:grid; place-items:center; color:#fdf4e3; font-size:20px; letter-spacing:.5px; isolation:isolate; }
+  /* The outline lies behind the word; one stroke on the word itself would cover it. */
+  .btnart b::before { content:attr(data-word); position:absolute; inset:0; display:grid; place-items:center; z-index:-1; -webkit-text-stroke:5px var(--rim); }
+  .btnart.proceed { aspect-ratio:381/178; height:78px; --rim:#571008; }
+  .btnart.proceed b { inset:7% 0 0; }
+  .btnart.hex { aspect-ratio:480/116; height:54px; --rim:#1f4045; }
+  .btnart.back, .btnart.confirm { aspect-ratio:256/131; }
+  .btnart .icon { inset:20% 0 auto; height:52%; object-fit:contain; }
+  #shop { position:relative; height:100%; background:#1c1012 center/cover no-repeat; }
 
   #idle { height:100%; display:grid; place-content:center; justify-items:center; gap:8px; text-align:center; }
   #idle > img { width:72px; height:72px; object-fit:contain; }
@@ -118,6 +132,7 @@
     <div id="end" data-tap="end"></div>
   </div>
 </div>
+<div id="shop" hidden></div>
 <div id="choice" hidden>
   <div id="ctop"><div class="potions" id="cpotions"></div><div id="ctitle"></div></div>
   <div id="cbody"></div>
@@ -128,7 +143,7 @@
 <script src="/droiddeck/bridge.js"></script>
 <script>
 "use strict";
-const UI = "res://images/packed/combat_ui/", RATIO = 340 / 470, LIFT = 26;
+const UI = "res://images/packed/combat_ui/", ATLAS = "res://images/atlases/", REWARD = "res://images/ui/reward_screen/", FONTS = { 400: "res://fonts/kreon_regular.ttf", 700: "res://fonts/kreon_bold.ttf" }, RATIO = 340 / 470, LIFT = 26;
 const DD = window.droiddeck || null, $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
 const send = line => { if (DD) DD.send(line); };
@@ -148,8 +163,10 @@ function gotArt(m) {
     // A blob decodes once; a long data address would be decoded again at every redraw.
     const [head, body] = m.data.split(","), raw = atob(body), bytes = new Uint8Array(raw.length);
     for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    const weight = Object.keys(FONTS).find(w => FONTS[w] === m.key);
+    if (weight) { art.set(m.key, "font"); new FontFace("Game", bytes.buffer, { weight }).load().then(f => document.fonts.add(f), () => {}); return; }
     art.set(m.key, URL.createObjectURL(new Blob([bytes], { type: head.slice(5, head.indexOf(";")) })));
-  } else if (m.key.startsWith("card:")) setTimeout(() => { if (!art.get(m.key)) { art.delete(m.key); draw(); } }, 1500);
+  } else if (/^(card|room):/.test(m.key)) setTimeout(() => { if (!art.get(m.key)) { art.delete(m.key); draw(); } }, 1500);
   prune();
   draw();
 }
@@ -171,7 +188,14 @@ function potionHtml(list) {
 function draw() {
   const c = S?.combat;
   const q = S?.choice;
-  $("choice").hidden = !q; $("fight").hidden = !c || !!q; $("idle").hidden = !!c || !!q;
+  const shopping = q?.kind === "shop";
+  $("shop").hidden = !shopping; $("choice").hidden = !q || shopping; $("fight").hidden = !c || !!q; $("idle").hidden = !!c || !!q;
+  if (shopping) {
+    armed = null; screen = "shop"; sheet = null;
+    const u = pic(q.picture), want = u ? `url(${u})` : "";
+    if ($("shop")._url !== want) $("shop").style.backgroundImage = $("shop")._url = want;
+    drawSheet(); return;
+  }
   if (q) { drawChoice(q); drawSheet(); return; }
   armed = null; screen = "";
   if (!c) { hand.clear(); $("hand").replaceChildren(); drawIdle(); drawSheet(); return; }
@@ -183,31 +207,44 @@ function draw() {
   cls($("end"), (confirming ? c.picking.canConfirm : c.canAct && endedRound !== c.round) ? "" : "off");
   const t = held(c);
   $("cancel").hidden = !t || !!c.picking;
-  $("hint").textContent = c.picking ? c.picking.text || "Choose cards" : t ? (t.aims ? `Tap an ${t.aims} on the top screen` : "Tap again to play") : c.overlay ? "Choose on the top screen" : "";
+  $("hint").textContent = c.picking ? c.picking.text || "Choose cards" : t ? (!t.aims ? "Tap again to play" : c.target ? `Tap again to hit ${c.target}` : `Tap an ${t.aims} on the top screen`) : c.overlay ? "Choose on the top screen" : "";
   drawHand(c);
   drawSheet();
 }
 
-// ---- a choice: rewards, events, rest sites, the shop, cards and relics to pick from
+// ---- a choice: rewards, events, rest sites, cards and relics to pick from
 const face = k => img(k.picture) || `<div class="plain"><b>${esc(k.cost)} · ${esc(k.name)}</b>${esc(k.text)}</div>`;
-const mark = o => (o.picked || armed === o.id ? " on" : "") + (o.why ? " no" : "") + (o.deadly ? " deadly" : "") + (o.sale ? " sale" : "");
+const mark = o => (o.picked || armed === o.id ? " on" : "") + (o.why ? " no" : "") + (o.deadly ? " deadly" : "");
 const cardOption = o => `<div class="${mark(o)}" data-tap="opt ${o.id}">${face(o.card)}</div>`;
+// Game text keeps its colours as [#rrggbb]word[/].
+const rich = t => esc(t).replace(/\[(#[0-9a-f]{6})\]/g, '<span style="color:$1">').replace(/\[\/\]/g, "</span>");
+// Picture, how much of it is corner, and how large the corner is here.
+const boxed = (key, slice, width) => { const u = pic(key); return u ? ` style="border-image:url(${u}) ${slice} fill / ${width} stretch"` : ' style="background:var(--panel)"'; };
+const box = q => q.box === "platebox" ? boxed(q.box, "24 26", "11px 12px") : q.box.startsWith("ancient") ? boxed(q.box, "34", "17px") : boxed(q.box, "54 60", "27px 30px");
 const BODY = {
-  rows: q => `<div class="rows">${q.options.map(o => `<div class="pick${mark(o)}" data-tap="opt ${o.id}">${img(o.icon)}<div><b>${esc(o.name)}</b>${o.text ? `<p>${esc(o.text)}</p>` : ""}${o.deadly ? "<p>This will kill you</p>" : ""}</div></div>`).join("")}</div>`,
+  rest: q => `<div class="camp${q.options.length > 3 ? " many" : ""}">${q.options.map(o => `<div class="site${mark(o)}" data-tap="opt ${o.id}">${img(o.icon)}<b>${esc(o.name)}</b>${q.options.length <= 3 || armed === o.id ? `<p>${rich(o.text)}</p>` : ""}</div>`).join("")}</div>`,
+  rows: q => `<div class="rows">${q.options.map(o => `<div class="pick${q.box === "platebox" ? " plate" : ""}${mark(o)}"${box(q)} data-tap="opt ${o.id}">${img(o.icon)}<div><b>${esc(o.name)}</b>${o.text ? `<p>${rich(o.text)}</p>` : ""}${o.deadly ? "<p>This will kill you</p>" : ""}</div></div>`).join("")}</div>`,
   fan: q => `<div class="fan">${q.options.map(cardOption).join("")}</div>`,
   grid: q => `<div class="grid deck">${q.options.map(cardOption).join("")}</div>`,
-  shop: q => `<div class="shop">${q.options.map(o => o.kind === "sold" ? "<span></span>" : `<div class="ware${mark(o)}" data-tap="offer ${o.id}"><div>${o.card ? img(o.card.picture) || esc(o.name) : o.icon ? `<img class="thing" src="${pic(o.icon) ?? ""}" alt="">` : esc(o.name)}</div><b>${o.price}</b></div>`).join("")}</div>`,
   packs: q => `<div class="packs">${q.options.map(o => `<div class="pack${mark(o)}" data-tap="opt ${o.id}">${o.cards.map(k => `<div>${face(k)}</div>`).join("")}</div>`).join("")}</div>`,
+};
+// The game's buttons: Proceed and Skip carry a word, Back and Confirm a sign.
+const BUTTON = {
+  proceed: [ATLAS + "ui_atlas.sprites/proceed_button.tres"],
+  hex: [REWARD + "reward_skip_button.png"],
+  back: [ATLAS + "ui_atlas.sprites/back_button.tres", ATLAS + "compressed_atlas.sprites/back_button_arrow.tres"],
+  confirm: [ATLAS + "ui_atlas.sprites/confirm_button.tres", ATLAS + "compressed_atlas.sprites/confirm_button_tick.tres"],
 };
 function drawChoice(q) {
   const now = q.kind + q.title;
-  if (now !== screen) { screen = now; armed = null; if (sheet?.kind === "offer") sheet = null; $("cbody").scrollTop = 0; }
+  if (now !== screen) { screen = now; armed = null; $("cbody").scrollTop = 0; }
   if (!q.options.some(o => o.id === armed)) armed = null;
   const cards = q.options.length && q.options.every(o => o.card), few = q.options.length <= 5;
   put($("cpotions"), potionHtml(S.potions));
+  cls($("choice"), q.box?.startsWith("ancient") ? "ancient" : "");
   $("ctitle").textContent = armed ? "Tap again to choose" : q.title;
-  put($("cbody"), BODY[q.kind === "shop" || q.kind === "packs" ? q.kind : cards ? (few ? "fan" : "grid") : "rows"](q));
-  put($("cfoot"), q.buttons.map(b => `<span class="btn${b.kind === "go" ? " go" : ""}" data-tap="opt ${b.id}">${esc(b.name)}</span>`).join(""));
+  put($("cbody"), BODY[BODY[q.kind] ? q.kind : cards ? (few ? "fan" : "grid") : "rows"](q));
+  put($("cfoot"), q.buttons.map(b => { const [face, icon] = BUTTON[b.kind], word = `<b data-word="${esc(b.name)}">${esc(b.name)}</b>`; return `<div class="btnart ${b.kind}" data-tap="opt ${b.id}">${img(face)}${icon ? img(icon).replace("<img", '<img class="icon"') || word : word}</div>`; }).join(""));
   more();
 }
 const more = () => { const b = $("cbody"); cls(b, b.scrollHeight - b.scrollTop - b.clientHeight > 12 ? "more" : ""); };
@@ -254,13 +291,6 @@ function drawSheet() {
   if (sheet?.kind === "pile") {
     if (!c) sheet = null;
     else { title = `${sheet.name[0].toUpperCase() + sheet.name.slice(1)} pile (${sheet.cards.length})`; body = sheet.cards.length ? `<div class="grid">${sheet.cards.map(k => `<div data-tap="zoom ${esc(k.picture)}">${img(k.picture) || `<div class="plain"><b>${esc(k.cost)} · ${esc(k.name)}</b>${esc(k.text)}</div>`}</div>`).join("")}</div>` : "Empty"; }
-  } else if (sheet?.kind === "offer") {
-    const o = option(sheet.id);
-    if (!o) sheet = null;
-    else {
-      title = o.name; body = `<div class="offer">${o.card ? img(o.card.picture).replace("<img", '<img class="big"') : `${img(o.icon)}<p>${esc(o.text)}</p>`}</div>`;
-      acts = `<span class="btn go${o.why ? " off" : ""}" data-tap="buy ${o.id}">${o.why ? esc(o.why) : `Buy for ${o.price}`}</span>`;
-    }
   } else if (sheet?.kind === "zoom") { body = `<div class="big" data-tap="close">${img(sheet.picture)}</div>`; }
   else if (sheet?.kind === "potion") {
     const p = S?.potions?.[sheet.slot];
@@ -284,7 +314,7 @@ const TAP = {
     const c = S.combat, k = c?.hand.find(k => k.id === +id);
     if (!k) return;
     if (c.picking) { if (k.pick) send("pick " + k.id); return; }
-    if (c.selected === k.id) { send(k.aims ? "cancel" : "play " + k.id); c.selected = null; }
+    if (c.selected === k.id) { send(k.aims ? "fire" : "play " + k.id); if (!k.aims || c.target) c.selected = null; }
     else if (k.playable) { send("select " + k.id); c.selected = k.id; c.thrown = null; }
     else toast(c.canAct ? k.why || "Can't be played now" : "Not your turn");
   },
@@ -295,8 +325,6 @@ const TAP = {
     else if (o.twice && armed !== o.id) armed = o.id;
     else { armed = null; send("do " + o.id); }
   },
-  offer(id) { sheet = { kind: "offer", id: +id }; },
-  buy(id) { const o = option(id); if (o?.why) toast(o.why); else if (o) { sheet = null; send("do " + o.id); } },
   cancel() { const c = S.combat; if (c) { send("cancel"); c.selected = c.thrown = null; } },
   end() {
     const c = S.combat;
@@ -307,7 +335,7 @@ const TAP = {
   },
   pile(name) { send("pile " + name); },
   zoom(picture) { sheet = { kind: "zoom", picture, back: sheet }; },
-  potion(slot) { const p = S.potions?.[slot]; if (p) sheet = { kind: "potion", slot: +slot, name: p.name }; },
+  potion(slot) { const p = S.potions?.[slot]; if (p && S.combat?.thrown === +slot) send("fire"); else if (p) sheet = { kind: "potion", slot: +slot, name: p.name }; },
   use(slot) {
     const p = S.potions[slot], c = S.combat;
     if (!p.usable || !S.canUsePotions || (c ? !c.canAct : p.combatOnly || p.aims)) return;
@@ -322,7 +350,7 @@ let press = null;
 const named = e => e.target.closest?.("[data-tap]")?.dataset.tap ?? "";
 addEventListener("pointerdown", e => {
   press = { name: named(e), x: e.clientX, y: e.clientY };
-  const m = /^(card|opt|offer) (\d+)$/.exec(press.name), mine = press;
+  const m = /^(card|opt) (\d+)$/.exec(press.name), mine = press;
   if (m) press.hold = setTimeout(() => {
     const k = m[1] === "card" ? S?.combat?.hand.find(k => k.id === +m[2]) : option(m[2])?.card;
     if (press === mine && k && pic(k.picture)) { press = null; sheet = { kind: "zoom", picture: k.picture }; DD?.haptic?.(15); draw(); }
@@ -333,7 +361,7 @@ addEventListener("pointerup", e => {
   if (!p) return;
   clearTimeout(p.hold);
   if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 14 || named(e) !== p.name) return;
-  if (!p.name) return;
+  if (!p.name) { const c = S?.combat; if (c && !S.choice && !sheet && held(c)) { TAP.cancel(); draw(); } return; }
   const cut = p.name.indexOf(" "), verb = cut < 0 ? p.name : p.name.slice(0, cut);
   if (!S && verb !== "close") return;
   DD?.haptic?.(10);
@@ -355,7 +383,7 @@ function receive(m) {
 if (DD) {
   DD.onStatus(st => {
     link = st;
-    if (st === "connected") { for (const [k, u] of art) if (!u) art.delete(k); send("hello"); }
+    if (st === "connected") { for (const [k, u] of art) if (!u) art.delete(k); Object.values(FONTS).forEach(pic); send("hello"); }
     else { S = null; sheet = null; }
     draw();
   });

@@ -2,10 +2,8 @@ using System.Runtime.CompilerServices;
 using Godot;
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Entities.Cards;
-using MegaCrit.Sts2.Core.Entities.Merchant;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.UI;
-using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards;
@@ -26,7 +24,6 @@ using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
 using MegaCrit.Sts2.Core.Nodes.Screens.Shops;
 using MegaCrit.Sts2.Core.Nodes.Screens.TreasureRoomRelic;
 using MegaCrit.Sts2.Core.Rewards;
-using MegaCrit.Sts2.Core.Runs;
 
 namespace SecondScreen;
 
@@ -40,10 +37,10 @@ public static class Choices
         public string? Name, Text, Icon, Why;
         public object? Card;
         public List<object>? Cards;
-        public int? Price;
-        public bool Sale, Picked, Twice, Deadly, Repeats;
+        public bool Picked, Twice, Deadly, Repeats;
     }
-    private sealed record Choice(string Kind, string Title, List<Option> Options, List<Option> Buttons);
+    // Box: the picture behind each option.
+    private sealed record Choice(string Kind, string Title, List<Option> Options, List<Option> Buttons) { public string? Box, Picture; }
 
     private static int _lastId;
     private static ulong _lastAt;
@@ -51,12 +48,12 @@ public static class Choices
     public static object? Read(Player me)
     {
         if (Current(me) is not { } choice) return null;
-        return new { kind = choice.Kind, title = choice.Title, options = choice.Options.Select(Plain), buttons = choice.Buttons.Select(Plain) };
+        return new { kind = choice.Kind, title = choice.Title, box = choice.Box ?? Plate(), picture = choice.Picture, options = choice.Options.Select(Plain), buttons = choice.Buttons.Select(Plain) };
 
         static object Plain(Option o) => new
         {
             id = o.Id, kind = o.Kind, name = o.Name, text = o.Text, icon = o.Icon, why = o.Why, card = o.Card, cards = o.Cards,
-            price = o.Price, sale = o.Sale, picked = o.Picked, twice = o.Twice, deadly = o.Deadly,
+            picked = o.Picked, twice = o.Twice, deadly = o.Deadly,
         };
     }
 
@@ -83,10 +80,10 @@ public static class Choices
         NChooseARelicSelection s => new("list", "Choose a relic", Live<NRelicBasicHolder>(s).Select(h => Relic(h, h.Relic?.Model)).ToList(), Buttons(s)),
         NCardGridSelectionScreen s => Grid(s),
         NEventRoom s => Event(s, me),
-        NRestSiteRoom s => new("list", "Rest site", Live<NRestSiteButton>(s).Select(Rest).ToList(), Buttons(s)),
+        NRestSiteRoom s => new("rest", "Rest site", Live<NRestSiteButton>(s).Select(Rest).ToList(), Buttons(s)),
         NMerchantInventory s => Shop(s),
-        NMerchantRoom s => new("list", "Merchant", Enter(s.MerchantButton), Buttons(s)),
-        NFakeMerchant s => new("list", "Merchant", Enter(s.MerchantButton), Buttons(s)),
+        NMerchantRoom s => Shop(s),
+        NFakeMerchant s => Shop(s),
         NTreasureRoom s => Treasure(s),
         NCrystalSphereScreen s => new("list", "Look into the sphere on the top screen", [], Buttons(s)),
         _ => null,
@@ -100,11 +97,11 @@ public static class Choices
         switch (button.Reward)
         {
             case RelicReward { Relic: { } relic }:
-                option.Text = Text.Of(() => relic.DynamicDescription);
+                option.Text = Text.Rich(() => relic.DynamicDescription);
                 option.Icon = RelicIcon(relic);
                 break;
             case PotionReward { Potion: { } potion }:
-                option.Text = Text.Of(() => potion.DynamicDescription);
+                option.Text = Text.Rich(() => potion.DynamicDescription);
                 option.Icon = Art.Offer("potion:" + potion.Id.Entry, () => potion.Image);
                 if (me.PotionSlots.All(p => p != null)) option.Why = "No room: use or discard a potion first";
                 break;
@@ -120,18 +117,30 @@ public static class Choices
     {
         string title = room.Layout == null ? "" : Label(room.Layout, "%Title");
         if (room.Layout is NAncientEventLayout talk && talk.GetNodeOrNull<NClickableControl>("%DialogueHitbox") is { IsEnabled: true } next && next.IsVisibleInTree())
-            return new("list", title, [], [Press(next, "button") with { Name = "Continue", Repeats = true }]);
+            return new("event", title, [], [Press(next, "hex") with { Name = "Continue", Repeats = true }]);
         var options = (room.Layout?.OptionButtons ?? []).Where(b => b.IsEnabled && b.IsVisibleInTree()).Select(b =>
         {
             var o = b.Option;
             bool deadly = o.WillKillPlayer?.Invoke(me) == true;
             return Press(b, "row") with
             {
-                Name = Text.Of(() => o.Title), Text = Text.Of(() => o.Description), Icon = o.Relic == null ? null : RelicIcon(o.Relic),
+                Name = Text.Of(() => o.Title), Text = Text.Rich(() => o.Description), Icon = o.Relic == null ? null : RelicIcon(o.Relic),
                 Why = o.IsLocked ? "Locked" : null, Twice = !o.IsProceed || deadly, Deadly = deadly,
             };
         }).ToList();
-        return new("list", title, options, Buttons(room));
+        return new("event", title, options, Buttons(room)) { Box = Box(room) };
+    }
+
+    // The plate behind each line of loot, as dark as the game shows it.
+    private static string Plate() => Art.Offer("platebox", () => Art.FromPath("res://images/ui/reward_screen/reward_item_button.png"), new Color(0.8f, 0.8f, 0.8f));
+
+    // An event can colour its boxes; the Ancients have a box of their own.
+    private static string? Box(NEventRoom room)
+    {
+        if (room.Layout?.OptionButtons.FirstOrDefault() is not { } first) return null;
+        bool ancient = room.Layout is NAncientEventLayout;
+        var tint = first.Event.ButtonColor;
+        return Art.Offer($"{(ancient ? "ancientbox" : "eventbox")}:{tint.ToHtml()}", () => Art.FromPath($"res://images/packed/common_ui/{(ancient ? "ancient_event_option_button" : "event_button")}.png"), tint);
     }
 
     private static Option Rest(NRestSiteButton button)
@@ -139,7 +148,7 @@ public static class Choices
         var o = button.Option;
         return Press(button, "row") with
         {
-            Name = Text.Of(() => o.Title), Text = Text.Of(() => o.Description), Icon = Art.Offer("rest:" + o.OptionId, () => o.Icon),
+            Name = Text.Of(() => o.Title), Text = Text.Rich(() => o.Description), Icon = Art.Offer("rest:" + o.OptionId, () => o.Icon),
             Why = o.IsEnabled ? null : "Not available", Twice = true,
         };
     }
@@ -154,44 +163,15 @@ public static class Choices
         return new("list", "Treasure", options, Buttons(room));
     }
 
-    private static List<Option> Enter(NMerchantButton? merchant) =>
-        merchant is { IsEnabled: true } && merchant.IsVisibleInTree() ? [Press(merchant, "row") with { Name = "See what's for sale" }] : [];
-
-    private static Choice Shop(NMerchantInventory shop)
+    // Shopping is done on the top screen; the panel shows the merchant.
+    private static Choice Shop(Node screen)
     {
-        var options = new List<Option>();
-        foreach (var slot in shop.GetAllSlots())
+        for (Node? room = screen; room != null; room = room.GetParent())
         {
-            if (slot.Entry is not { } entry) continue;
-            // A sold ware leaves its place empty, so the others stay where they were.
-            if (!entry.IsStocked) { options.Add(new(GameState.IdOf(slot), "sold", () => { }) { Why = "Sold" }); continue; }
-            var o = new Option(GameState.IdOf(slot), "ware", () => _ = TaskHelper.RunSafely(Buy(entry)))
-            {
-                Price = entry.Cost, Twice = true, Why = entry.EnoughGold ? null : "Not enough gold",
-            };
-            switch (entry)
-            {
-                case MerchantCardEntry { CreationResult.Card: { } card } c: (o.Card, o.Name, o.Sale) = (Card(card), card.Title, c.IsOnSale); break;
-                case MerchantRelicEntry { Model: { } relic }: (o.Name, o.Text, o.Icon) = (Text.Of(() => relic.Title), Text.Of(() => relic.DynamicDescription), RelicIcon(relic)); break;
-                case MerchantPotionEntry { Model: { } potion }:
-                    (o.Name, o.Text, o.Icon) = (Text.Of(() => potion.Title), Text.Of(() => potion.DynamicDescription), Art.Offer("potion:" + potion.Id.Entry, () => potion.Image));
-                    if (entry.EnoughGold && entry.Player.PotionSlots.All(p => p != null)) o.Why = "No room for a potion";
-                    break;
-                case MerchantCardRemovalEntry: (o.Name, o.Text, o.Icon) = ("Remove a card", "Take one card out of your deck.", "res://images/ui/reward_screen/reward_icon_card_removal.png"); break;
-                case BlitzMerchantEntry b: (o.Name, o.Text, o.Icon) = (Text.Of(() => b.Title), Text.Of(() => b.Description), Art.Offer("ware:" + b.MerchantEntryType, () => b.Icon)); break;
-            }
-            options.Add(o);
+            var merchant = room switch { NMerchantRoom r => r.MerchantButton, NFakeMerchant f => f.MerchantButton, _ => null };
+            if (merchant?.GetParent() is Control scenery) return new("shop", "", [], []) { Picture = RoomPicture.Offer(room is NFakeMerchant ? "fake" : "merchant", scenery, merchant) };
         }
-        return new("shop", "Merchant", options, Buttons(shop));
-    }
-
-    // What the game does when a ware is clicked: no leaving for the map halfway through a purchase.
-    private static async Task Buy(MerchantEntry entry)
-    {
-        bool couldTravel = NMapScreen.Instance?.IsTravelEnabled == true;
-        NMapScreen.Instance?.SetTravelEnabled(false);
-        try { await RunManager.Instance.MerchantSynchronizer.PurchaseLocalEntry(entry); }
-        finally { if (couldTravel && NMapScreen.Instance is { IsTraveling: false } map) map.SetTravelEnabled(true); }
+        return new("shop", "", [], []);
     }
 
     private static Choice Bundles(NChooseABundleSelectionScreen screen)
@@ -249,7 +229,7 @@ public static class Choices
 
     private static Option Relic(NClickableControl holder, RelicModel? relic) => Press(holder, "row") with
     {
-        Name = Text.Of(() => relic?.Title), Text = Text.Of(() => relic?.DynamicDescription), Icon = relic == null ? null : RelicIcon(relic), Twice = true,
+        Name = Text.Of(() => relic?.Title), Text = Text.Rich(() => relic?.DynamicDescription), Icon = relic == null ? null : RelicIcon(relic), Twice = true,
     };
 
     private static string RelicIcon(RelicModel relic) => Art.Offer("relic:" + relic.Id.Entry, () => relic.Icon);
@@ -264,7 +244,7 @@ public static class Choices
     // The screen's own way out: Skip, Proceed, Back, Confirm.
     private static List<Option> Buttons(Node screen) => Live<NClickableControl>(screen)
         .Where(b => b is NProceedButton or NConfirmButton or NBackButton or NChoiceSelectionSkipButton or NCardRewardAlternativeButton)
-        .Select(b => Press(b, b is NConfirmButton or NProceedButton { IsSkip: false } ? "go" : "button") with
+        .Select(b => Press(b, b switch { NProceedButton => "proceed", NConfirmButton => "confirm", NBackButton => "back", _ => "hex" }) with
         {
             Name = b switch { NConfirmButton => "Confirm", NBackButton => "Back", NProceedButton => Label(b, "%Label"), _ => Label(b, "Label") },
         }).ToList();

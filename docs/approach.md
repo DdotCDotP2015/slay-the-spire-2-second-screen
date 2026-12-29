@@ -26,9 +26,12 @@ The same shape as the Void War companion. Only the game side changes: a normal m
 4. **Act the way the game's own UI does.** `CardModel.TryManualPlay`, `PlayerCmd.EndTurn` and `NPotionHolder.UsePotion`, after the game's own checks. All game access happens on the main thread. Every command names what it means (card id, round, potion name), so a late tap is refused instead of hitting something else.
 5. **Art live from the game.** Cards are drawn by the game's own card scene in a hidden viewport, so numbers, upgrades and colours are always right. Icons come straight from their textures, as WebP. The panel keeps both in memory.
 6. **Pick cards up in the game (0.3.0).** The panel does not repeat what the top screen shows, so targets are tapped there. The mod hands `NPlayerHand` the same input as the number keys 1 to 0: that way the card waits without a held pointer, while the way a mouse click starts it waits for the pointer to reach the play area. The mod leaves controller mode first, because there a touch cancels aiming. The panel shows as picked up whatever the game says is.
-7. **One list for every choice (0.4.0).** `Choices.cs` turns the screen on top into one list of options, each with a number and what to do. The panel draws the list and sends back a number; the mod builds the list again and acts only if that number is still on it. The game's own answer to "which screen is on top" decides, so with the map, deck or settings open there is no choice to tap. Buttons are pressed as the game presses them; wares are bought the way a shop slot does it.
-8. **Two private fields** are read with `UnsafeAccessor`: which cards in a grid are lit, and whether a pick is final. The game offers no other way to see them.
-9. **Stay within the Workshop rules** (<https://megacrit.com/sts2-mod-rules/>), so publishing stays possible: C# only, no native calls, no launching programs, no loading code at run time. The rules do not mention network ports.
+7. **One list for every choice (0.4.0).** `Choices.cs` turns the screen on top into one list of options, each with a number and what to do. The panel draws the list and sends back a number; the mod builds the list again and acts only if that number is still on it. The game's own answer to "which screen is on top" decides, so with the map, deck or settings open there is no choice to tap. Buttons are pressed as the game presses them; since 0.5.0 the merchant only gets a picture, because the shop was no easier to use on the panel.
+8. **A few private members** are read with `UnsafeAccessor`: which cards in a grid are lit, whether a pick is final, and which enemy is being aimed at. The game offers no other way to see them.
+9. **The game's own look (0.5.0).** Boxes, buttons, the typeface (Kreon, from the game's font file) and the coloured words all come live from the running game. The panel stretches the boxes the way the game's scenes do. Each event's own box colour is mixed in by the mod.
+10. **Aim, then confirm (0.5.0).** Aiming starts wherever the pointer was left. If that is not on an enemy, the mod moves the pointer to the leftmost one, so arrow, highlight and a later touch all behave normally. The second tap gives `NTargetManager` the game's own "select" input.
+11. **The merchant's picture** is a still of the live room: the scenery is copied without its scripts into a hidden viewport, given the same animations, and drawn once.
+12. **Stay within the Workshop rules** (<https://megacrit.com/sts2-mod-rules/>), so publishing stays possible: C# only, no native calls, no launching programs, no loading code at run time. The rules do not mention network ports.
 
 ## Risks
 
@@ -50,9 +53,18 @@ The same shape as the Void War companion. Only the game side changes: a normal m
 - An event option that kills you is marked as an ordinary "proceed" option, so it needs its own rule for the second tap.
 - The transform preview runs through random cards. The panel shows only the cards given up.
 - Searching the scene tree inside every drawn card cost a late frame every few seconds in the shop. `GameState.Find` stops at a card.
+- `-webkit-text-stroke` covers the letters on Android, whatever `paint-order` says. Outlined words need a second layer.
+- An input event alone highlights an enemy, but the arrow follows the real pointer; `WarpMouse` moves that.
 - The console's `room` and `event` commands do not close what is on top. Leave the Crystal Sphere or a forced pick first.
 
 ## Tested
+
+0.5.0 on the Thor, same day and game version:
+
+- By touch: two taps to attack, tapping elsewhere on either screen to put the card back, choosing the second enemy on the top screen (the next card then aims there too), an aimed potion, and taking over from a controller. Two taps sent at once also work.
+- Seen: loot, card reward, upgrade with Back and Confirm, rest site, events, a lethal option, an Ancient, the merchant and the fake merchant with and without wares open.
+- 1 of 1,436 frames late over a card reward, the shop and a fight. No errors from the mod in the game log.
+- Not tested: aiming at allies, the Blitz merchant's room, languages that do not use Kreon.
 
 0.4.0 on the Thor, same day and game version, in a throwaway modded run, with console commands to reach the rooms. Main paths by touch, the rest by sending the panel's commands:
 
