@@ -1,0 +1,66 @@
+# How to build it
+
+Findings from 29 December 2026. "Seen" means checked in the files on the Thor; "reported" means from someone else's docs or code. What has been run is listed under "Tested".
+
+## What is on the Thor
+
+- Slay the Spire 2 v0.115.0, the `public-beta` branch (it was v0.111.1 at first).
+- The **Windows** build, run through Proton: `SlayTheSpire2.exe`, `data_sts2_windows_x86_64/` (seen).
+- Godot 4.5.1 with .NET 9.0.7 (seen). Game logic is in `sts2.dll`, with public documentation beside it in `sts2.xml`.
+
+## Shape
+
+    game + our mod (C#)  --TCP lines, 127.0.0.1-->  DroidDeck  -->  panel page (HTML)
+
+The same shape as the Void War companion. Only the game side changes: a normal mod in place of a patched game file.
+
+- **Mod:** one folder, `mods/<id>/`, with `<id>.json` and `<id>.dll`. No game file is changed, and no `.pck` is needed.
+- **Manifest:** `affects_gameplay: false`, `has_pck: false`.
+- **Panel:** a DroidDeck companion package, as before. The bridge code, art cache and deploy script can be adapted from Void War.
+
+## Decisions
+
+1. **Our own small mod, not an existing one.** STS2MCP (MIT) and STS2-Agent already expose state and actions over HTTP, which proves the idea. They are built for AI players: no card art, and polling rather than pushing. STS2MCP is a useful reference for how each screen is read and driven.
+2. **Plain TCP sockets, not `HttpListener`.** On Windows, .NET's `HttpListener` sits on the `http.sys` driver, which Wine only partly implements. DroidDeck's link takes TCP lines anyway.
+3. **Read ten times a second, send only changes.** Simpler than following the game's events, and it misses nothing.
+4. **Act the way the game's own UI does.** `CardModel.TryManualPlay`, `PlayerCmd.EndTurn` and `PotionModel.EnqueueManualUse`, after the game's own checks. All game access happens on the main thread. Every command names what it means (card id, round, potion name), so a late tap is refused instead of hitting something else.
+5. **Art live from the game.** Cards are drawn by the game's own card scene in a hidden viewport, so numbers, upgrades and colours are always right. Icons come straight from their textures, as WebP. The panel keeps both in memory.
+6. **Stay within the Workshop rules** (<https://megacrit.com/sts2-mod-rules/>), so publishing stays possible: C# only, no native calls, no launching programs, no loading code at run time. The rules do not mention network ports.
+
+## Risks
+
+- Mods loading and the port being reachable under Proton: **proven on the Thor on 2026-12-29** with v0.111.1. Answers took 6 to 25 ms; a 1000 × 760 card picture took about 150 ms.
+- **Game versions and saves.** The PC's save was format 27 (beta) and v0.111.1 uses 24. The first launch on the Thor, before the mod was allowed to load, rewrote it as 24 and dropped what it didn't know. Fixed the same day: the Thor moved to `public-beta` (v0.115.0, build 27301894, save format 27) and the save was restored from the backup. Both devices need the same branch, and the mod must be built against it.
+- **Game updates break mods.** Existing mods needed fixes for v0.107, v0.111, v0.113, v0.114 and v0.115. Keep calls into the game in one file, and catch failures per screen so that one break does not take the panel down.
+- **Modded saves are separate.** The game copies normal progress across on the first modded launch; after that the two do not mix (patch notes, v0.108.0 and v0.111.1).
+- `ModStorage` and `extra_dlls` arrive in v0.115 (beta), which the Thor now runs.
+
+## Things that bit us
+
+- An atlas picture must be unpacked before cropping; cropping it while compressed gives an empty picture and no error.
+- To put a picked card back, call `NSelectedHandCardContainer.DeselectCard`. `NPlayerHand.DeselectCard` does only half and logs a duplicate card.
+- With a choice open over the fight, the game still says it is your turn. `GameState.CanAct` checks for that.
+- Deleting `current_run.save` by hand does not last: Steam Cloud brings it back. Abandon the run in the menu.
+- Steam may take ten seconds to close after the game. Wait for phase `IDLE`, start, then wait for `READY`. The Thor sleeps after a minute, and a sleeping Thor stays in `PREPARING`.
+
+## Tested
+
+On the Thor, v0.115.0, 29 December 2026, as the Fool, with potions and extra cards from the developer console:
+
+- Works: playing cards with and without a target, automatic target, end turn, energy, block, piles, powers, intents, arrows, one orb, stars; an aimed and an unaimed potion, discarding a potion; picking one card, any number, and one to upgrade; a hand of ten; winning a fight; refusing impossible or late commands; blocking play while a choice is open.
+- 293 of 294 frames on time in a six-second sample during a fight.
+- Not tested: pets (Necrobinder), more than two enemies, elites and bosses, playing as the other characters, multiplayer.
+
+## Milestones
+
+1. A mod that loads and sends "hello", version and current screen to a bare panel. **Done.**
+2. Combat: hand with real art, energy, piles, end turn, enemies with intents, targeting, potions. **Done.**
+3. Choices: card rewards, events, rest sites, shop, treasure, card selection.
+4. Map, deck and relic views.
+
+## Sources
+
+- Modding tutorial: <https://github.com/fresh-milkshake/Modding-Tutorial>
+- STS2MCP: <https://github.com/Gennadiyev/STS2MCP>
+- STS2-Agent: <https://github.com/CharTyr/STS2-Agent>
+- Patch notes: <https://store.steampowered.com/news/app/2868840>

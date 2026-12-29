@@ -1,0 +1,9 @@
+# Game files, decompiled game code and downloaded tools never go in the repo
+work/
+tools/
+sts2.dll
+*.pck
+bin/
+obj/
+.DS_Store
+dist/

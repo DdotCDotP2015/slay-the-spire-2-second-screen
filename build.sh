@@ -1,0 +1,33 @@
+#!/bin/bash
+# Builds the mod and the DroidDeck companion package into dist/.
+#   ./build.sh                  both
+#   ./build.sh --package-only   only the companion package
+# Needs the .NET 9 SDK in tools/dotnet (or DOTNET), and sts2.dll and GodotSharp.dll from the installed game in work/ref.
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")" && pwd)"
+dotnet="${DOTNET:-$root/tools/dotnet/dotnet}"
+die() { echo "error: $*" >&2; exit 1; }
+[ $# -le 1 ] || die "expected at most one argument"
+case "${1:-}" in ""|--package-only) ;; *) die "unknown option: $1" ;; esac
+
+mkdir -p "$root/work" "$root/dist"
+if [ -z "${1:-}" ]; then
+    [ -x "$dotnet" ] || die ".NET SDK not found at $dotnet (see README)."
+    [ -f "$root/work/ref/sts2.dll" ] || die "No game libraries in work/ref (see README)."
+    export DOTNET_CLI_HOME="$root/tools" DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
+    rm -rf "$root/work/build" "$root/dist/SecondScreen"
+    "$dotnet" build "$root/mod" -c Release -o "$root/work/build" -v quiet
+    mkdir "$root/dist/SecondScreen"
+    cp "$root/work/build/SecondScreen.dll" "$root/mod/SecondScreen.json" "$root/dist/SecondScreen/"
+    echo "Built dist/SecondScreen"
+fi
+
+stage="$(mktemp -d "$root/work/package.XXXXXX")"
+trap 'rm -rf "$stage"' EXIT
+mkdir "$stage/page"
+cp "$root/companion/companion.json" "$stage/"
+cp "$root/panel/index.html" "$stage/page/"
+(cd "$stage" && zip -qXD new.zip companion.json page/index.html)
+mv -f "$stage/new.zip" "$root/dist/sts2-second-screen.ddcompanion"
+echo "Built dist/sts2-second-screen.ddcompanion"
