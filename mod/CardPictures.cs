@@ -21,10 +21,15 @@ public static class CardPictures
     private static int _framesLeft;
 
     // The key covers everything visible, so a changed number or cost asks for a new picture.
-    public static string Offer(CardModel card, PileType pile, string looks)
+    private static string KeyOf(CardModel card, GameState.Look look)
     {
-        string all = $"{card.Id.Entry}|{card.Title}|{looks}|{card.Enchantment?.Id.Entry}|{card.Enchantment?.Amount}|{card.Affliction?.Id.Entry}";
-        string key = "card:" + Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(Encoding.UTF8.GetBytes(all)))[..16];
+        string all = $"{card.Id.Entry}|{card.Title}|{look.Cost}|{card.GetStarCostWithModifiers()}|{look.Text}|{look.Reason}|{card.Enchantment?.Id.Entry}|{card.Enchantment?.Amount}|{card.Affliction?.Id.Entry}";
+        return "card:" + Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(Encoding.UTF8.GetBytes(all)))[..16];
+    }
+
+    public static string Offer(CardModel card, PileType pile, GameState.Look look)
+    {
+        string key = KeyOf(card, look);
         if (Known.Count > 1000) Known.Clear(); // a long run; whatever is on screen is offered again at the next reading
         Known[key] = (card, pile);
         return key;
@@ -62,7 +67,8 @@ public static class CardPictures
             NCard? node = null;
             try
             {
-                node = NCard.Create(wanted.Card, ModelVisibility.Visible);
+                // The card may have changed since it was asked for; its new look has a key of its own.
+                if (KeyOf(wanted.Card, GameState.LookOf(wanted.Card, wanted.Pile)) == wanted.Key) node = NCard.Create(wanted.Card, ModelVisibility.Visible);
                 if (node != null)
                 {
                     _viewport.AddChild(node);

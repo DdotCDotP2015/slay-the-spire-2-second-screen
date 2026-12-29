@@ -1,0 +1,24 @@
+Play from the bottom screen of a dual-screen handheld such as the AYN Thor.
+
+[b]This mod is one half of a pair.[/b] It only does something when the game runs in DroidDeck with the "Slay the Spire 2 Second Screen" companion turned on. On an ordinary PC or a Steam Deck it stays off.
+
+[h2]On the bottom screen[/h2]
+[list]
+[*]Your hand, energy, piles, full deck and End Turn. Tap an attack to aim it, tap it again to play it.
+[*]Potions: use, aim or discard.
+[*]Card rewards, loot, events, rest sites, treasure and every "choose a card" screen.
+[*]Hold a card to read it.
+[/list]
+Shopping and the map stay on the top screen.
+
+[h2]Good to know[/h2]
+[list]
+[*]It does not change the rules or the balance of the game.
+[*]Made for v0.115.0 (beta). It should also run on v0.111.1, but that has not been tried yet.
+[*]Multiplayer has not been tested.
+[*]It talks only to DroidDeck on the same device, with a key that DroidDeck makes. It does not use the internet and saves no files.
+[*]All card art comes from your own running game.
+[*]The game keeps separate saves for modded play.
+[/list]
+
+This is a fan project, not made or endorsed by Mega Crit or DroidDeck.

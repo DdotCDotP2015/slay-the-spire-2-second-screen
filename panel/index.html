@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Slay the Spire 2 Second Screen</title>
 <style>
-  :root { --ink:#fff6e2; --dim:#a9a28c; --gold:#efc851; --panel:#22313c; --edge:#3f5563; --red:#c8372d; --blue:#6fb7e0; --bad:#e2735f; }
+  :root { --ink:#fff6e2; --gold:#efc851; --panel:#22313c; --edge:#3f5563; --bad:#e2735f; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html, body { margin:0; height:100%; overflow:hidden; background:#131a20; color:var(--ink); font:15px/1.2 Game, Georgia, "Noto Serif", serif; font-variant-numeric:lining-nums; user-select:none; -webkit-user-select:none; touch-action:manipulation; }
   [hidden] { display:none !important; }
@@ -14,19 +14,23 @@
 
   #top { display:flex; align-items:center; gap:8px; height:46px; }
   #hint { flex:1; min-width:0; text-align:center; font-size:16px; color:var(--gold); }
-  #potions { display:flex; gap:4px; }
+  .potions { display:flex; gap:4px; }
   .potion { width:46px; height:46px; padding:3px; border:2px solid var(--edge); border-radius:8px; background:var(--panel); }
   .potion img { width:100%; height:100%; object-fit:contain; }
-  .potion.empty { opacity:.35; }
+  .potion.empty { border-color:transparent; background:none; }
   .potion.on { border-color:var(--gold); }
 
   #hand { position:relative; min-height:0; z-index:1; }
   .card { position:absolute; left:0; top:0; transition:transform .16s; }
   .card img { width:100%; height:100%; object-fit:contain; }
   .card.no img { filter:brightness(.55) saturate(.7); }
-  .card.can img { filter:drop-shadow(0 0 3px #58c7ea); }
-  .card.gold img { filter:drop-shadow(0 0 4px var(--gold)); }
+  .card.can img { filter:drop-shadow(0 0 3px var(--glow-can,#58c7ea)); }
+  .card.gold img { filter:drop-shadow(0 0 4px var(--glow-gold,#efc851)); }
+  .card.red img { filter:drop-shadow(0 0 3px var(--glow-red,#ff3020)) drop-shadow(0 0 5px var(--glow-red,#ff3020)); }
+  .card.red.no img { filter:brightness(.55) saturate(.7) drop-shadow(0 0 3px var(--glow-red,#ff3020)) drop-shadow(0 0 5px var(--glow-red,#ff3020)); }
   .card.on img { filter:drop-shadow(0 0 7px #fff3c4) drop-shadow(0 0 3px var(--gold)); }
+  /* A raised card still answers where its lower edge was, for the second tap. */
+  .card.on::after { content:""; position:absolute; left:0; top:100%; width:var(--own); height:26px; }
   .plain { height:92%; margin:4% 6%; padding:6px; border:2px solid var(--edge); border-radius:8px; background:var(--panel); font-size:11px; overflow:hidden; }
   .plain b { display:block; font-size:13px; }
 
@@ -46,7 +50,6 @@
   #choice { height:100%; display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:5px; padding:5px; }
   #ctop { display:flex; align-items:center; gap:8px; min-height:46px; }
   #ctitle { flex:1; min-width:0; text-align:center; font-size:17px; color:var(--gold); }
-  #ctop .potions { display:flex; gap:4px; }
   #cbody { min-height:0; overflow:auto; touch-action:pan-y; }
   #cbody.more { -webkit-mask-image:linear-gradient(#000 80%,#0003); }
   #cfoot { display:flex; align-items:center; justify-content:flex-end; gap:8px; }
@@ -77,7 +80,7 @@
   .site.on img { transform:scale(1.05); filter:drop-shadow(0 0 3px #ffb300) drop-shadow(0 0 6px #ffb300); }
   .fan { height:100%; display:flex; justify-content:center; align-items:center; gap:4px; }
   .fan > div { height:100%; flex:0 1 auto; aspect-ratio:340/470; min-width:0; padding-top:14px; transition:transform .16s; }
-  .fan img, .grid.deck img, .pack img { width:100%; height:100%; object-fit:contain; }
+  .fan img, .grid img, .pack img { width:100%; height:100%; object-fit:contain; }
   .fan .on { transform:translateY(-10px); }
   .on > img { filter:drop-shadow(0 0 7px #fff3c4) drop-shadow(0 0 3px var(--gold)); }
   .packs { height:100%; display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:8px; }
@@ -96,9 +99,11 @@
   #shop { position:relative; height:100%; background:#1c1012 center/cover no-repeat; }
 
   #idle { height:100%; display:grid; place-content:center; justify-items:center; gap:8px; text-align:center; }
+  #idle.menu { background:#131a20 center/cover no-repeat; align-content:end; padding-bottom:22px; }
+  #idle.menu h1 { text-shadow:0 0 5px #000,0 0 5px #000,0 1px 2px #000; }
   #idle > img { width:72px; height:72px; object-fit:contain; }
   #idle h1 { font-size:20px; margin:0; color:var(--gold); }
-  #idle .potions { display:flex; gap:6px; margin-top:8px; }
+  #idle .potions { margin-top:8px; }
 
   #sheet { position:fixed; inset:0; z-index:20; background:#0a0e12ee; display:flex; flex-direction:column; padding:8px; gap:8px; }
   #sheet header { display:flex; align-items:center; gap:8px; }
@@ -109,7 +114,6 @@
   .btn.off { opacity:.4; }
   .grid { display:grid; grid-template-columns:repeat(5,1fr); gap:2px; }
   .grid > div { aspect-ratio:340/470; }
-  .grid img { width:100%; height:100%; object-fit:contain; }
   .row { display:flex; gap:9px; padding:7px 0; border-bottom:1px solid #2c3b46; }
   .row img { width:32px; height:32px; object-fit:contain; flex:none; }
   .row p { margin:2px 0 0; color:#d5cdb6; white-space:pre-line; }
@@ -121,7 +125,7 @@
 <body>
 <div id="idle"></div>
 <div id="fight" hidden>
-  <div id="top"><div id="potions"></div><div id="hint"></div><span class="btn" id="cancel" data-tap="cancel">Cancel</span></div>
+  <div id="top"><div class="potions" id="potions"></div><div id="hint"></div><span class="btn" id="cancel" data-tap="cancel">Cancel</span></div>
   <div id="hand"></div>
   <div id="foot">
     <div id="energy"></div>
@@ -129,7 +133,8 @@
     <div class="gap"></div>
     <div class="count" data-tap="pile exhaust" id="exhaust"></div>
     <div class="count" data-tap="pile discard" id="discard"></div>
-    <div id="end" data-tap="end"></div>
+    <div class="count" data-tap="pile deck" id="deck"></div>
+    <div id="end" ></div>
   </div>
 </div>
 <div id="shop" hidden></div>
@@ -148,7 +153,7 @@ const DD = window.droiddeck || null, $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
 const send = line => { if (DD) DD.send(line); };
 const art = new Map();       // key -> picture address, or null while it is on its way
-let link = "", S = null, sheet = null, endedRound = -1;
+let link = "", S = null, sheet = null, endedRound = -1, confirmedAt = 0;
 let armed = null, screen = ""; // the option waiting for its second tap, and the screen it is on
 
 // ---- pictures: each is asked for once and kept
@@ -157,6 +162,8 @@ function pic(key) {
   if (!art.has(key)) { art.set(key, null); send("art " + key); }
   return art.get(key);
 }
+const plain = k => `<div class="plain"><b>${esc(k.cost)} · ${esc(k.name)}</b>${esc(k.text)}</div>`;
+const face = k => img(k.picture) || plain(k);
 const img = key => { const u = pic(key); return u ? `<img src="${u}" alt="">` : ""; };
 function gotArt(m) {
   if (m.data) {
@@ -181,19 +188,20 @@ function prune() {
 // ---- drawing: a part is only touched when its markup changed
 const put = (el, html) => { if (el._html !== html) { el._html = html; el.innerHTML = html; } };
 const cls = (el, name) => { if (el.className !== name) el.className = name; };
+function backdrop(el, u) { const want = u ? `url(${u})` : ""; if (el._url !== want) el.style.backgroundImage = el._url = want; }
 function potionHtml(list) {
-  return (list ?? []).map((p, i) => p ? `<div class="potion${S.combat?.thrown === i ? " on" : ""}" data-tap="potion ${i}">${img(p.icon) || esc(p.name)}</div>` : `<div class="potion empty"></div>`).join("");
+  return (list ?? []).map((p, i) => p ? `<div class="potion${S.combat?.thrown === i ? " on" : ""}" data-tap="potion ${i}">${img(p.icon) || esc(p.name)}</div>` : `<div class="potion empty">${img(S.emptyPotion)}</div>`).join("");
 }
 
 function draw() {
   const c = S?.combat;
   const q = S?.choice;
   const shopping = q?.kind === "shop";
+  if (!c) endedRound = -1; // the next fight counts its rounds from 1 again
   $("shop").hidden = !shopping; $("choice").hidden = !q || shopping; $("fight").hidden = !c || !!q; $("idle").hidden = !!c || !!q;
   if (shopping) {
     armed = null; screen = "shop"; sheet = null;
-    const u = pic(q.picture), want = u ? `url(${u})` : "";
-    if ($("shop")._url !== want) $("shop").style.backgroundImage = $("shop")._url = want;
+    backdrop($("shop"), pic(q.picture));
     drawSheet(); return;
   }
   if (q) { drawChoice(q); drawSheet(); return; }
@@ -201,8 +209,10 @@ function draw() {
   if (!c) { hand.clear(); $("hand").replaceChildren(); drawIdle(); drawSheet(); return; }
   put($("potions"), potionHtml(S.potions));
   put($("energy"), `${img(c.energyIcon)}<b>${c.energy}/${c.maxEnergy}</b>`);
-  for (const k of ["draw", "discard", "exhaust"]) put($(k), `${img(UI + k + "_pile.png") || k}<b>${c[k]}</b>`);
+  for (const k of ["draw", "discard", "exhaust", "deck"]) put($(k), `${img(k === "deck" ? ATLAS + "ui_atlas.sprites/top_bar/top_bar_deck.tres" : UI + k + "_pile.png") || k}<b>${c[k]}</b>`);
+  for (const k in c.glow) document.documentElement.style.setProperty("--glow-" + k, c.glow[k]);
   const confirming = !!c.picking;
+  $("end").dataset.tap = confirming ? "confirm" : "end";
   put($("end"), `${img(UI + "end_turn_button.png")}<b>${confirming ? "Confirm" : c.canAct ? "End turn" : "Wait"}</b>`);
   cls($("end"), (confirming ? c.picking.canConfirm : c.canAct && endedRound !== c.round) ? "" : "off");
   const t = held(c);
@@ -213,9 +223,8 @@ function draw() {
 }
 
 // ---- a choice: rewards, events, rest sites, cards and relics to pick from
-const face = k => img(k.picture) || `<div class="plain"><b>${esc(k.cost)} · ${esc(k.name)}</b>${esc(k.text)}</div>`;
 const mark = o => (o.picked || armed === o.id ? " on" : "") + (o.why ? " no" : "") + (o.deadly ? " deadly" : "");
-const cardOption = o => `<div class="${mark(o)}" data-tap="opt ${o.id}">${face(o.card)}</div>`;
+const cardOption = o => `<div class="${mark(o)}" data-tap="opt ${o.id}" data-hold="${esc(o.card.picture)}">${face(o.card)}</div>`;
 // Game text keeps its colours as [#rrggbb]word[/].
 const rich = t => esc(t).replace(/\[(#[0-9a-f]{6})\]/g, '<span style="color:$1">').replace(/\[\/\]/g, "</span>");
 // Picture, how much of it is corner, and how large the corner is here.
@@ -225,8 +234,8 @@ const BODY = {
   rest: q => `<div class="camp${q.options.length > 3 ? " many" : ""}">${q.options.map(o => `<div class="site${mark(o)}" data-tap="opt ${o.id}">${img(o.icon)}<b>${esc(o.name)}</b>${q.options.length <= 3 || armed === o.id ? `<p>${rich(o.text)}</p>` : ""}</div>`).join("")}</div>`,
   rows: q => `<div class="rows">${q.options.map(o => `<div class="pick${q.box === "platebox" ? " plate" : ""}${mark(o)}"${box(q)} data-tap="opt ${o.id}">${img(o.icon)}<div><b>${esc(o.name)}</b>${o.text ? `<p>${rich(o.text)}</p>` : ""}${o.deadly ? "<p>This will kill you</p>" : ""}</div></div>`).join("")}</div>`,
   fan: q => `<div class="fan">${q.options.map(cardOption).join("")}</div>`,
-  grid: q => `<div class="grid deck">${q.options.map(cardOption).join("")}</div>`,
-  packs: q => `<div class="packs">${q.options.map(o => `<div class="pack${mark(o)}" data-tap="opt ${o.id}">${o.cards.map(k => `<div>${face(k)}</div>`).join("")}</div>`).join("")}</div>`,
+  grid: q => `<div class="grid">${q.options.map(cardOption).join("")}</div>`,
+  packs: q => `<div class="packs">${q.options.map(o => `<div class="pack${mark(o)}" data-tap="opt ${o.id}">${o.cards.map(k => `<div data-hold="${esc(k.picture)}">${face(k)}</div>`).join("")}</div>`).join("")}</div>`,
 };
 // The game's buttons: Proceed and Skip carry a word, Back and Confirm a sign.
 const BUTTON = {
@@ -257,40 +266,47 @@ function drawHand(c) {
   // One row, overlapping like the game's own hand when it gets full.
   const w = Math.min((H - LIFT) * RATIO, W / 2.7), tall = w / RATIO, seen = new Set();
   const step = n > 1 ? Math.min(w, (W - w) / (n - 1)) : 0, left = (W - w - step * (n - 1)) / 2;
+  // The picked-up card lies over the others and stays under the finger for the second tap. Those to its right move aside, so they can be tapped too.
+  const up = c.picking ? -1 : c.hand.findIndex(k => k.id === c.selected), right = up < 0 ? 0 : n - 1 - up;
+  const gap = right > 1 ? Math.max(step, Math.min(w, step * right - 22 * (right - 1))) : step, rest = right > 1 ? (step * right - gap) / (right - 1) : step;
+  const at = i => left + step * i + (right && i > up ? gap + rest * (i - up - 1) - step * (i - up) : 0);
   c.hand.forEach((k, i) => {
     seen.add(k.id);
     let el = hand.get(k.id);
     if (!el) { el = document.createElement("div"); hand.set(k.id, el); box.append(el); }
-    el.dataset.tap = "card " + k.id;
+    el.dataset.tap = "card " + k.id; el.dataset.hold = k.picture;
     const url = pic(k.picture);
     // Until a changed card's new picture arrives, its last one stays.
     if (url) el._last = url;
-    put(el, el._last ? `<img src="${el._last}" alt="">` : `<div class="plain"><b>${esc(k.cost)} · ${esc(k.name)}</b>${esc(k.text)}</div>`);
+    put(el, el._last ? `<img src="${el._last}" alt="">` : plain(k));
     const on = !c.picking && c.selected === k.id || k.pick === "picked";
-    cls(el, "card " + (c.picking ? (k.pick ? "can" : "no") : k.gold ? "gold" : k.playable ? "can" : "no") + (on ? " on" : ""));
-    // A chosen card rises where it is, so the cards beside it can still be tapped.
-    el.style.zIndex = i;
+    const glow = k.gold ? "gold" : k.red ? "red" : "can";
+    cls(el, "card " + (c.picking ? (k.pick ? "can" : "no") : k.playable ? glow : k.red ? "red no" : "no") + (on ? " on" : ""));
+    el.style.zIndex = i === up ? n : i;
+    el.style.setProperty("--own", (i === n - 1 ? w : Math.min(w, step)) + "px");
     el.style.width = w + "px"; el.style.height = tall + "px";
-    el.style.transform = `translate(${left + i * step}px,${(H - tall + LIFT) / 2 - (on ? LIFT : 0)}px)`;
+    el.style.transform = `translate(${at(i)}px,${(H - tall + LIFT) / 2 - (on ? LIFT : 0)}px)`;
   });
   for (const [id, el] of hand) if (!seen.has(id)) { el.remove(); hand.delete(id); }
 }
 
 function drawIdle() {
-  const h = S?.hero;
+  const h = S?.hero, u = link === "connected" && !h ? pic(S?.menu) : null;
+  cls($("idle"), u ? "menu" : "");
+  backdrop($("idle"), u);
   put($("idle"), link !== "connected" ? `<h1>${link === "port_busy" ? "Port busy" : DD ? "Waiting for the game" : "Open this panel in DroidDeck"}</h1>`
     : !h ? "<h1>No run in progress</h1>"
     : `${img(h.icon)}<h1>${esc(h.name)}</h1><div>${S.onMap ? "Choose your path on the top screen" : "Fights and choices appear here"}</div><div class="potions">${potionHtml(S.potions)}</div>`);
 }
 
-// ---- the sheet: piles, a large card, enemy and potion details
+// ---- the sheet: piles, a large card, potion details
 const row = (icon, name, text) => `<div class="row">${img(icon)}<div><b>${esc(name)}</b><p>${esc(text)}</p></div></div>`;
 function drawSheet() {
   const c = S?.combat;
   let title = "", body = "", acts = "";
   if (sheet?.kind === "pile") {
     if (!c) sheet = null;
-    else { title = `${sheet.name[0].toUpperCase() + sheet.name.slice(1)} pile (${sheet.cards.length})`; body = sheet.cards.length ? `<div class="grid">${sheet.cards.map(k => `<div data-tap="zoom ${esc(k.picture)}">${img(k.picture) || `<div class="plain"><b>${esc(k.cost)} · ${esc(k.name)}</b>${esc(k.text)}</div>`}</div>`).join("")}</div>` : "Empty"; }
+    else { title = `${sheet.name === "deck" ? "Deck" : sheet.name[0].toUpperCase() + sheet.name.slice(1) + " pile"} (${sheet.cards.length})`; body = sheet.cards.length ? `<div class="grid">${sheet.cards.map(k => `<div data-tap="zoom ${esc(k.picture)}">${face(k)}</div>`).join("")}</div>` : "Empty"; }
   } else if (sheet?.kind === "zoom") { body = `<div class="big" data-tap="close">${img(sheet.picture)}</div>`; }
   else if (sheet?.kind === "potion") {
     const p = S?.potions?.[sheet.slot];
@@ -326,10 +342,11 @@ const TAP = {
     else { armed = null; send("do " + o.id); }
   },
   cancel() { const c = S.combat; if (c) { send("cancel"); c.selected = c.thrown = null; } },
+  confirm() { if (S.combat?.picking?.canConfirm) { confirmedAt = Date.now(); send("confirm"); } },
   end() {
     const c = S.combat;
-    if (c.picking) { if (c.picking.canConfirm) send("confirm"); return; }
-    if (!c.canAct || endedRound === c.round) return;
+    // Confirm and End turn share a place, so a double tap on the first must not reach the second.
+    if (!c?.canAct || endedRound === c.round || Date.now() - confirmedAt < 600) return;
     c.selected = c.thrown = null; endedRound = c.round; send("end " + c.round);
     setTimeout(() => { if (S?.combat?.canAct && S.combat.round === endedRound) { endedRound = -1; draw(); } }, 2500);
   },
@@ -337,12 +354,12 @@ const TAP = {
   zoom(picture) { sheet = { kind: "zoom", picture, back: sheet }; },
   potion(slot) { const p = S.potions?.[slot]; if (p && S.combat?.thrown === +slot) send("fire"); else if (p) sheet = { kind: "potion", slot: +slot, name: p.name }; },
   use(slot) {
-    const p = S.potions[slot], c = S.combat;
-    if (!p.usable || !S.canUsePotions || (c ? !c.canAct : p.combatOnly || p.aims)) return;
+    const p = S.potions?.[slot], c = S.combat;
+    if (!p?.usable || !S.canUsePotions || (c ? !c.canAct : p.combatOnly || p.aims)) return;
     sheet = null; send(`potion ${slot} ${p.name}`);
     if (c) { c.selected = null; c.thrown = p.aims ? +slot : null; }
   },
-  drop(slot) { send(`discard ${slot} ${S.potions[slot].name}`); sheet = null; },
+  drop(slot) { const p = S.potions?.[slot]; if (p) send(`discard ${slot} ${p.name}`); sheet = null; },
   close() { sheet = sheet?.back ?? null; },
 };
 // Parts are redrawn under the finger, so a tap is matched by name, not by element.
@@ -350,10 +367,9 @@ let press = null;
 const named = e => e.target.closest?.("[data-tap]")?.dataset.tap ?? "";
 addEventListener("pointerdown", e => {
   press = { name: named(e), x: e.clientX, y: e.clientY };
-  const m = /^(card|opt) (\d+)$/.exec(press.name), mine = press;
-  if (m) press.hold = setTimeout(() => {
-    const k = m[1] === "card" ? S?.combat?.hand.find(k => k.id === +m[2]) : option(m[2])?.card;
-    if (press === mine && k && pic(k.picture)) { press = null; sheet = { kind: "zoom", picture: k.picture }; DD?.haptic?.(15); draw(); }
+  const picture = e.target.closest?.("[data-hold]")?.dataset.hold, mine = press;
+  if (picture) press.hold = setTimeout(() => {
+    if (press === mine && pic(picture)) { press = null; sheet = { kind: "zoom", picture }; DD?.haptic?.(15); draw(); }
   }, 420);
 });
 addEventListener("pointerup", e => {

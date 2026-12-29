@@ -1,21 +1,27 @@
 using System.Net;
 using System.Net.Sockets;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Channels;
 
 namespace SecondScreen;
 
 // Text lines over TCP, reachable from this device only. Knows nothing about the game.
+// Any app on the device can reach the port, so a client's first line must be "auth <key>"; until then it gets and does nothing.
 // Plain sockets because HttpListener needs a Windows driver that Wine only partly provides.
 public sealed class Link
 {
-    private const int MaxLine = 4096;
+    private const int MaxLine = 4096, MaxWaiting = 8;
+    private static readonly TimeSpan AuthTime = TimeSpan.FromSeconds(3);
     private readonly TcpListener _listener;
+    private readonly byte[] _auth;
+    private int _waiting;
     private readonly Action<Client, string> _onLine;
     private readonly List<Client> _clients = new();
 
-    public Link(int port, Action<Client, string> onLine)
+    public Link(int port, string key, Action<Client, string> onLine)
     {
+        _auth = Encoding.UTF8.GetBytes("auth " + key);
         _onLine = onLine;
         _listener = new TcpListener(IPAddress.Loopback, port);
         _listener.Start();
@@ -36,7 +42,6 @@ public sealed class Link
             try
             {
                 var client = new Client(await _listener.AcceptTcpClientAsync());
-                lock (_clients) _clients.Add(client);
                 _ = Task.Run(() => Serve(client));
             }
             catch (ObjectDisposedException) { return; }
@@ -46,11 +51,29 @@ public sealed class Link
 
     private async Task Serve(Client client)
     {
-        _onLine(client, "hello");
-        var writing = client.WriteLoop();
-        try { await client.ReadLoop(line => _onLine(client, line), MaxLine); }
+        bool known = false;
+        Task writing = Task.CompletedTask;
+        // Closing the client ends its ReadLoop.
+        using var late = new Timer(_ => { if (!Volatile.Read(ref known)) client.Close(); }, null, AuthTime, Timeout.InfiniteTimeSpan);
+        bool crowded = Interlocked.Increment(ref _waiting) > MaxWaiting;
+        try
+        {
+            if (!crowded) await client.ReadLoop(line =>
+            {
+                if (known) { _onLine(client, line); return true; }
+                if (!CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(line), _auth)) return false;
+                Volatile.Write(ref known, true);
+                Interlocked.Decrement(ref _waiting);
+                lock (_clients) _clients.Add(client);
+                writing = client.WriteLoop();
+                _onLine(client, "hello");
+                return true;
+            }, MaxLine);
+        }
         catch (IOException) { }
         catch (ObjectDisposedException) { }
+        catch (InvalidOperationException) { }
+        if (!known) Interlocked.Decrement(ref _waiting);
         lock (_clients) _clients.Remove(client);
         client.Close();
         await writing;
@@ -79,7 +102,8 @@ public sealed class Link
             catch (InvalidOperationException) { }
         }
 
-        internal async Task ReadLoop(Action<string> onLine, int maxLine)
+        // Stops when the other side leaves, sends too long a line, or onLine says no.
+        internal async Task ReadLoop(Func<string, bool> onLine, int maxLine)
         {
             var stream = tcp.GetStream();
             var chunk = new byte[1024];
@@ -91,7 +115,7 @@ public sealed class Link
                     if (chunk[i] != '\n') { line.Add(chunk[i]); if (line.Count > maxLine) return; continue; }
                     string text = Encoding.UTF8.GetString(line.ToArray()).Trim();
                     line.Clear();
-                    if (text.Length > 0) onLine(text);
+                    if (text.Length > 0 && !onLine(text)) return;
                 }
         }
     }

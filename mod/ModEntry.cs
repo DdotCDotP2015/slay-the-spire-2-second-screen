@@ -9,7 +9,7 @@ namespace SecondScreen;
 [ModInitializer(nameof(Initialize))]
 public static class ModEntry
 {
-    public const int Port = 8779;
+    private const int DefaultPort = 8779;
 
     private static readonly ConcurrentQueue<(Link.Client client, string line)> Inbox = new();
     private static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
@@ -21,9 +21,13 @@ public static class ModEntry
     {
         try
         {
-            _link = new Link(Port, (client, line) => Inbox.Enqueue((client, line)));
+            // DroidDeck gives the game a secret key when the panel is turned on. Without one there is no panel, so no open port either.
+            string key = System.Environment.GetEnvironmentVariable("DROIDDECK_COMPANION_TOKEN") ?? "";
+            if (key == "") { Log("off: the game was not started from DroidDeck with the panel turned on"); return; }
+            if (!int.TryParse(System.Environment.GetEnvironmentVariable("DROIDDECK_COMPANION_PORT"), out int port)) port = DefaultPort;
+            _link = new Link(port, key, (client, line) => Inbox.Enqueue((client, line)));
             ((SceneTree)Engine.GetMainLoop()).Connect(SceneTree.SignalName.ProcessFrame, Callable.From(OnFrame));
-            Log($"listening on 127.0.0.1:{Port}");
+            Log($"listening on 127.0.0.1:{port}");
         }
         catch (Exception e) { Log("could not start: " + e); }
     }
@@ -46,10 +50,11 @@ public static class ModEntry
         try { Commands.OnFrame(); }
         catch (Exception e) { Log("selecting a card failed: " + e); }
 
-        if (_link!.ClientCount == 0) return;
+        // Also without a panel, so a drawing that was under way gets finished and put away.
         try { CardPictures.OnFrame(); RoomPicture.OnFrame(); }
         catch (Exception e) { Log("drawing a picture failed: " + e); }
 
+        if (_link!.ClientCount == 0) return;
         if (Time.GetTicksMsec() < _nextState) return;
         _nextState = Time.GetTicksMsec() + 100;
         string state;
@@ -76,7 +81,6 @@ public static class ModEntry
         switch (part[0])
         {
             case "hello": break; // send the whole state again, for a panel that has just connected
-            case "ping": Send(client, new { type = "pong" }); break;
             case "art": Art.Request(rest, m => Send(client, m)); break;
             case "pile": Send(client, GameState.Pile(rest)); break;
             case "select": refused = Commands.Select(int.Parse(rest)); break;
@@ -92,7 +96,7 @@ public static class ModEntry
             case "confirm": refused = Commands.ConfirmPick(); break;
         }
         // The panel shows a tap at once, so it is told how things stand even when nothing changed.
-        if (part[0] is not ("ping" or "art" or "pile")) _lastState = "";
+        if (part[0] is not ("art" or "pile")) _lastState = "";
         if (refused != null) Send(client, new { type = "refused", text = refused });
     }
 }
