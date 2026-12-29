@@ -9,7 +9,7 @@ namespace SecondScreen;
 [ModInitializer(nameof(Initialize))]
 public static class ModEntry
 {
-    public const int Port = 8779;
+    private const int DefaultPort = 8779;
 
     private static readonly ConcurrentQueue<(Link.Client client, string line)> Inbox = new();
     private static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
@@ -21,9 +21,13 @@ public static class ModEntry
     {
         try
         {
-            _link = new Link(Port, (client, line) => Inbox.Enqueue((client, line)));
+            // DroidDeck gives the game a secret key when the panel is turned on. Without one there is no panel, so no open port either.
+            string key = System.Environment.GetEnvironmentVariable("DROIDDECK_COMPANION_TOKEN") ?? "";
+            if (key == "") { Log("off: the game was not started from DroidDeck with the panel turned on"); return; }
+            if (!int.TryParse(System.Environment.GetEnvironmentVariable("DROIDDECK_COMPANION_PORT"), out int port)) port = DefaultPort;
+            _link = new Link(port, key, (client, line) => Inbox.Enqueue((client, line)));
             ((SceneTree)Engine.GetMainLoop()).Connect(SceneTree.SignalName.ProcessFrame, Callable.From(OnFrame));
-            Log($"listening on 127.0.0.1:{Port}");
+            Log($"listening on 127.0.0.1:{port}");
         }
         catch (Exception e) { Log("could not start: " + e); }
     }

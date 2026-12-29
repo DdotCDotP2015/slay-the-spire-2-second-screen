@@ -2,7 +2,7 @@
 
 A bottom-screen companion for Slay the Spire 2 on the AYN Thor, running in DroidDeck. Sister project to `void-war-second-screen`.
 
-Status: fights and the choices around them can be played from the bottom screen (0.5.0, for game version 0.115.0, the beta branch). The merchant, the map, the deck and relic views are on the top screen. See [docs/approach.md](docs/approach.md).
+Status: fights and the choices around them can be played from the bottom screen (0.6.0, for game version 0.115.0, the beta branch; it also builds for 0.111.1, where it has not been run yet). The merchant, the map, the deck and relic views are on the top screen. See [docs/approach.md](docs/approach.md).
 
 ## In a fight
 
@@ -26,11 +26,17 @@ Rewards, events, rest sites, treasure and every "choose a card" screen appear on
 
 Needs the .NET 9 SDK in `tools/dotnet`, `sts2.dll` and `GodotSharp.dll` from the installed game in `work/ref`, and Android Platform Tools and droiddeckctl in `tools/`.
 
-- `./build.sh`: builds the mod and the panel package into `dist/`
+- `./build.sh`: builds the mod and the panel package into `dist/`. With another game version's libraries in `work/ref-<version>`, it also checks that the mod fits that version
 - `./deploy.sh`: builds and installs both on the connected Thor; the game must be closed
 - `./deploy.sh --restart`: the same, then starts the game
 - `./deploy.sh --panel`: only the panel; the game can stay open
 
+**The key:** any app on the device can reach the mod's port, so DroidDeck gives the game a secret key and shows it when it connects. The mod refuses everything without it. If the game was not started from DroidDeck with the panel turned on, there is no key and the mod stays off. After installing the panel, start the game again.
+
 **Saves:** keep the game on the Thor on the same Steam branch as on the PC. An older version rewrites a newer save in its older format, and Steam Cloud passes that on.
+
+## Publishing
+
+`workshop/` is the folder for [Mega Crit's uploader](https://github.com/megacrit/sts2-mod-uploader); `./build.sh` fills its `content/`. The title, text, tags and picture are in there; it starts out private. `image.png` is drawn from `image.html` and holds no game art. Keep the `mod_id.txt` and `uploaded_content.txt` that the uploader adds. The rules are at <https://megacrit.com/sts2-mod-rules/>.
 
 Game files, decompiled code and game art never go in this repo. The panel gets its art from the running game.

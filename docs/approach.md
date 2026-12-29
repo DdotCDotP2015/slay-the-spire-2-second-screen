@@ -27,11 +27,13 @@ The same shape as the Void War companion. Only the game side changes: a normal m
 5. **Art live from the game.** Cards are drawn by the game's own card scene in a hidden viewport, so numbers, upgrades and colours are always right. Icons come straight from their textures, as WebP. The panel keeps both in memory.
 6. **Pick cards up in the game (0.3.0).** The panel does not repeat what the top screen shows, so targets are tapped there. The mod hands `NPlayerHand` the same input as the number keys 1 to 0: that way the card waits without a held pointer, while the way a mouse click starts it waits for the pointer to reach the play area. The mod leaves controller mode first, because there a touch cancels aiming. The panel shows as picked up whatever the game says is.
 7. **One list for every choice (0.4.0).** `Choices.cs` turns the screen on top into one list of options, each with a number and what to do. The panel draws the list and sends back a number; the mod builds the list again and acts only if that number is still on it. The game's own answer to "which screen is on top" decides, so with the map, deck or settings open there is no choice to tap. Buttons are pressed as the game presses them; since 0.5.0 the merchant only gets a picture, because the shop was no easier to use on the panel.
-8. **A few private members** are read with `UnsafeAccessor`: which cards in a grid are lit, whether a pick is final, and which enemy is being aimed at. The game offers no other way to see them.
+8. **A few private members** are read with `UnsafeAccessor`: which cards in a grid are lit, whether a pick is final, which enemy is being aimed at, and the lists of cards and potions on screen. The game offers no other way to see them.
 9. **The game's own look (0.5.0).** Boxes, buttons, the typeface (Kreon, from the game's font file) and the coloured words all come live from the running game. The panel stretches the boxes the way the game's scenes do. Each event's own box colour is mixed in by the mod.
 10. **Aim, then confirm (0.5.0).** Aiming starts wherever the pointer was left. If that is not on an enemy, the mod moves the pointer to the leftmost one, so arrow, highlight and a later touch all behave normally. The second tap gives `NTargetManager` the game's own "select" input.
 11. **The merchant's picture** is a still of the live room: the scenery is copied without its scripts into a hidden viewport, given the same animations, and drawn once.
 12. **Stay within the Workshop rules** (<https://megacrit.com/sts2-mod-rules/>), so publishing stays possible: C# only, no native calls, no launching programs, no loading code at run time. The rules do not mention network ports.
+13. **One file for both game versions (0.6.0).** Only members that v0.111.1 and v0.115.0 share are used; `NCardGrid.SortedCards` and `NPotionContainer.Holders` are new names for lists both versions keep, so those are read directly. `build.sh` builds against each version and stops unless the results are the same file.
+14. **A key for the port (0.6.0).** DroidDeck's `DROIDDECK_COMPANION_TOKEN`, sent by it as `auth <key>` through `link.hello`. Until then a client gets nothing, and it is dropped after three seconds. No key in the environment means no open port, so the mod does nothing on an ordinary PC.
 
 ## Risks
 
@@ -58,6 +60,13 @@ The same shape as the Void War companion. Only the game side changes: a normal m
 - The console's `room` and `event` commands do not close what is on top. Leave the Crystal Sphere or a forced pick first.
 
 ## Tested
+
+0.6.0 on the Thor, v0.115.0, 29 December 2026:
+
+- The key: DroidDeck 0.9.0 passes it to the game and the panel connects with it, also after a restart. On the device, a missing or wrong key, an HTTP request and a silent client got nothing and were closed. With the panel turned off in DroidDeck the mod logs "off" and opens no port.
+- The rewritten parts: an aimed and an unaimed potion, an upgrade grid of 16 cards with the last one picked, up to its preview. Also an attack, and a card played by touch.
+- 0 of 359 frames late in a fight. No errors from the mod in the game log.
+- On the Mac: the same file comes out for v0.111.1 and v0.115.0, so every public member fits; private members were checked by name and type. How v0.111.1 behaves has not been seen.
 
 0.5.0 on the Thor, same day and game version:
 

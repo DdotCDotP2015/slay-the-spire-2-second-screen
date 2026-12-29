@@ -191,10 +191,11 @@ public static class Choices
         string title = Label(screen, "%BottomLabel");
         if (GameState.Find<NCardGrid>(screen).FirstOrDefault() is not { } grid) return new("grid", title, [], Buttons(screen));
         var lit = Highlighted(grid);
+        var shown = Sorted(grid);
         // Without a Confirm step the game acts as soon as the last pick is made.
         CardSelectorPrefs? rules = screen switch { NSimpleCardSelectScreen s => Prefs(s), NCombatPileCardSelectScreen s => Prefs(s), _ => null };
-        bool final = rules is { RequireManualConfirmation: false } && lit.Count + 1 >= Math.Min(rules.Value.MaxSelect, grid.SortedCards.Count());
-        var cards = grid.SortedCards.Select(c => new Option(GameState.IdOf(c), "card", () => Click(grid, c))
+        bool final = rules is { RequireManualConfirmation: false } && lit.Count + 1 >= Math.Min(rules.Value.MaxSelect, shown.Count);
+        var cards = shown.Select(c => new Option(GameState.IdOf(c), "card", () => Click(grid, c))
         {
             Card = Card(c), Picked = lit.Contains(c), Twice = final && !lit.Contains(c), Repeats = true,
         }).ToList();
@@ -251,7 +252,8 @@ public static class Choices
 
     private static string Label(Node node, string path) => node.GetNodeOrNull(path)?.Get("text") is { VariantType: Variant.Type.String } text ? Text.Plain(text.AsString()) : "";
 
-    // Which cards are picked is something the game keeps to itself.
+    // Which cards are picked is something the game keeps to itself. The list of cards has a public name only since v0.115.
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_cards")] private static extern ref List<CardModel> Sorted(NCardGrid grid);
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_highlightedCards")] private static extern ref List<CardModel> Highlighted(NCardGrid grid);
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_prefs")] private static extern ref CardSelectorPrefs Prefs(NSimpleCardSelectScreen screen);
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_prefs")] private static extern ref CardSelectorPrefs Prefs(NCombatPileCardSelectScreen screen);

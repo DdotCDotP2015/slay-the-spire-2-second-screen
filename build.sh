@@ -3,6 +3,7 @@
 #   ./build.sh                  both
 #   ./build.sh --package-only   only the companion package
 # Needs the .NET 9 SDK in tools/dotnet (or DOTNET), and sts2.dll and GodotSharp.dll from the installed game in work/ref.
+# Libraries of other supported game versions go in work/ref-<version>: the mod must come out the same file for each.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")" && pwd)"
@@ -18,9 +19,20 @@ if [ -z "${1:-}" ]; then
     export DOTNET_CLI_HOME="$root/tools" DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
     rm -rf "$root/work/build" "$root/dist/SecondScreen"
     "$dotnet" build "$root/mod" -c Release -o "$root/work/build" -v quiet
+    for ref in "$root"/work/ref-*/; do
+        [ -f "$ref/sts2.dll" ] || continue
+        version="$(basename "$ref")"; version="${version#ref-}"
+        "$dotnet" build "$root/mod" -c Release -o "$root/work/build-check" -v quiet --no-incremental -p:GameRef="${ref%/}"
+        cmp -s "$root/work/build/SecondScreen.dll" "$root/work/build-check/SecondScreen.dll" || die "The mod does not fit game version $version."
+        echo "Fits game version $version"
+    done
+    rm -rf "$root/work/build-check"
     mkdir "$root/dist/SecondScreen"
     cp "$root/work/build/SecondScreen.dll" "$root/mod/SecondScreen.json" "$root/dist/SecondScreen/"
     echo "Built dist/SecondScreen"
+    # What Mega Crit's uploader sends to the Steam Workshop.
+    rm -rf "$root/workshop/content"
+    cp -R "$root/dist/SecondScreen" "$root/workshop/content"
 fi
 
 stage="$(mktemp -d "$root/work/package.XXXXXX")"

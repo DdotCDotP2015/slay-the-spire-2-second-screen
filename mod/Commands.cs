@@ -9,6 +9,7 @@ using MegaCrit.Sts2.Core.Entities.Potions;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
+using MegaCrit.Sts2.Core.Nodes.Potions;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
@@ -89,6 +90,8 @@ public static class Commands
     public static string? Target() =>
         NTargetManager.Instance is { IsInSelection: true } aim && Hovered(aim) is NCreature { Entity: { IsEnemy: true } enemy } ? enemy.Name : null;
 
+    // Public as Holders only since v0.115.
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_holders")] private static extern ref List<NPotionHolder> Belt(NPotionContainer belt);
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "get_HoveredNode")] private static extern Node? Hovered(NTargetManager aim);
 
     private static readonly StringName[] Shortcuts =
@@ -145,7 +148,7 @@ public static class Commands
         if (GameState.Me() is not { } me || PotionAt(me, slot, name) is not { } potion) return "That potion is gone";
         if (potion.IsQueued || potion.Usage == PotionUsage.Automatic || !me.CanUseOrRemovePotions || !potion.PassesCustomUsabilityCheck) return NotNow;
         if (CombatManager.Instance.IsInProgress ? !Ready(me) : potion.Usage == PotionUsage.CombatOnly) return NotNow;
-        if (NRun.Instance?.GlobalUi.TopBar.PotionContainer.Holders.FirstOrDefault(h => h.Potion?.Model == potion) is not { } holder) return NotNow;
+        if (NRun.Instance?.GlobalUi.TopBar.PotionContainer is not { } belt || Belt(belt).FirstOrDefault(h => h.Potion?.Model == potion) is not { } holder) return NotNow;
         PutDown();
         TouchMode();
         _thrown = potion;

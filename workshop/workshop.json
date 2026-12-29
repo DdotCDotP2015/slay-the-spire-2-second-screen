@@ -1,0 +1,8 @@
+{
+  "title": "Second Screen (AYN Thor, DroidDeck)",
+  "visibility": "private",
+  "changeNote": "First release.",
+  "tags": ["Utility", "QoL"],
+  "dependencies": [],
+  "contentDescriptors": []
+}
