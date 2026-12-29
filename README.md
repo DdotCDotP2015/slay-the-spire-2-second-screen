@@ -2,7 +2,7 @@
 
 A bottom-screen companion for Slay the Spire 2 on the AYN Thor, running in DroidDeck. Sister project to `void-war-second-screen`.
 
-Status: fights can be played from the bottom screen (0.3.0, for game version 0.115.0, the beta branch). Everything outside a fight is still done on the top screen. See [docs/approach.md](docs/approach.md).
+Status: fights and the choices around them can be played from the bottom screen (0.4.0, for game version 0.115.0, the beta branch). The map, the deck and relic views are still on the top screen. See [docs/approach.md](docs/approach.md).
 
 ## In a fight
 
@@ -11,7 +11,16 @@ Status: fights can be played from the bottom screen (0.3.0, for game version 0.1
 - **Read a card:** hold it. Tap a pile to see its cards.
 - **Potions:** tap one, then Use or Discard. A thrown potion also takes its target from the top screen.
 - **Choosing cards from your hand:** tap to pick, tap again to put back, then Confirm.
-- "Choose on the top screen" means the game is offering cards that the panel does not show yet.
+
+## Choices
+
+Rewards, events, rest sites, the merchant, treasure and every "choose a card" screen appear on the panel by themselves.
+
+- **Final choices take two taps:** the first marks it, the second takes it. An event option that would kill you has a red border and says so.
+- **Rewards, Skip, Proceed, Back and Confirm take one tap.** So does picking cards when the game asks you to confirm afterwards.
+- **Merchant:** tap a ware to read it, then Buy. Dimmed wares are too expensive, or you have no room for the potion.
+- **Read a card:** hold it. A list that fades at the bottom scrolls.
+- The Crystal Sphere game is played on the top screen.
 
 ## Build and install
 

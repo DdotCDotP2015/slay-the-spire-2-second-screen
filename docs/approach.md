@@ -26,7 +26,9 @@ The same shape as the Void War companion. Only the game side changes: a normal m
 4. **Act the way the game's own UI does.** `CardModel.TryManualPlay`, `PlayerCmd.EndTurn` and `NPotionHolder.UsePotion`, after the game's own checks. All game access happens on the main thread. Every command names what it means (card id, round, potion name), so a late tap is refused instead of hitting something else.
 5. **Art live from the game.** Cards are drawn by the game's own card scene in a hidden viewport, so numbers, upgrades and colours are always right. Icons come straight from their textures, as WebP. The panel keeps both in memory.
 6. **Pick cards up in the game (0.3.0).** The panel does not repeat what the top screen shows, so targets are tapped there. The mod hands `NPlayerHand` the same input as the number keys 1 to 0: that way the card waits without a held pointer, while the way a mouse click starts it waits for the pointer to reach the play area. The mod leaves controller mode first, because there a touch cancels aiming. The panel shows as picked up whatever the game says is.
-7. **Stay within the Workshop rules** (<https://megacrit.com/sts2-mod-rules/>), so publishing stays possible: C# only, no native calls, no launching programs, no loading code at run time. The rules do not mention network ports.
+7. **One list for every choice (0.4.0).** `Choices.cs` turns the screen on top into one list of options, each with a number and what to do. The panel draws the list and sends back a number; the mod builds the list again and acts only if that number is still on it. The game's own answer to "which screen is on top" decides, so with the map, deck or settings open there is no choice to tap. Buttons are pressed as the game presses them; wares are bought the way a shop slot does it.
+8. **Two private fields** are read with `UnsafeAccessor`: which cards in a grid are lit, and whether a pick is final. The game offers no other way to see them.
+9. **Stay within the Workshop rules** (<https://megacrit.com/sts2-mod-rules/>), so publishing stays possible: C# only, no native calls, no launching programs, no loading code at run time. The rules do not mention network ports.
 
 ## Risks
 
@@ -44,7 +46,19 @@ The same shape as the Void War companion. Only the game side changes: a normal m
 - Deleting `current_run.save` by hand does not last: Steam Cloud brings it back. Abandon the run in the menu.
 - Steam may take ten seconds to close after the game. Wait for phase `IDLE`, start, then wait for `READY`. The Thor sleeps after a minute, and a sleeping Thor stays in `PREPARING`.
 
+- A card grid keeps nodes only for the rows in view. For a card further down, the mod makes a holder for the click and throws it away.
+- An event option that kills you is marked as an ordinary "proceed" option, so it needs its own rule for the second tap.
+- The transform preview runs through random cards. The panel shows only the cards given up.
+- Searching the scene tree inside every drawn card cost a late frame every few seconds in the shop. `GameState.Find` stops at a card.
+- The console's `room` and `event` commands do not close what is on top. Leave the Crystal Sphere or a forced pick first.
+
 ## Tested
+
+0.4.0 on the Thor, same day and game version, in a throwaway modded run, with console commands to reach the rooms. Main paths by touch, the rest by sending the panel's commands:
+
+- Rewards (gold, card, relic, potion with a full belt), card reward, rest and smith, upgrade, remove, transform two, enchant, card packs, any number of 15 cards with scrolling, shop and fake merchant, treasure, events, four Ancients, the lethal warning, an Attack Potion, and a pick from the discard pile during a fight. A room was also reached through the map itself.
+- 718 of 718 frames on time with the shop open; one reading takes 2 to 6 ms. No errors from the mod in the game log.
+- Not tested: choosing between several relics, Ancients that talk for more than one line, linked rewards, Blitz wares, multiplayer.
 
 0.3.0 on the Thor, same day and game version, with real touches on both screens:
 
@@ -62,7 +76,7 @@ The same shape as the Void War companion. Only the game side changes: a normal m
 
 1. A mod that loads and sends "hello", version and current screen to a bare panel. **Done.**
 2. Combat: hand with real art, energy, piles, end turn, targeting, potions. **Done in 0.2.0;** 0.3.0 moves targeting to the top screen.
-3. Choices: card rewards, events, rest sites, shop, treasure, card selection.
+3. Choices: card rewards, events, rest sites, shop, treasure, card selection. **Done in 0.4.0.**
 4. Map, deck and relic views.
 
 ## Sources

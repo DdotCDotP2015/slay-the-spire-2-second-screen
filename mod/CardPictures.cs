@@ -25,6 +25,7 @@ public static class CardPictures
     {
         string all = $"{card.Id.Entry}|{card.Title}|{looks}|{card.Enchantment?.Id.Entry}|{card.Enchantment?.Amount}|{card.Affliction?.Id.Entry}";
         string key = "card:" + Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(Encoding.UTF8.GetBytes(all)))[..16];
+        if (Known.Count > 1000) Known.Clear(); // a long run; whatever is on screen is offered again at the next reading
         Known[key] = (card, pile);
         return key;
     }

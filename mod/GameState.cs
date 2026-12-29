@@ -19,11 +19,12 @@ namespace SecondScreen;
 public static class GameState
 {
     private sealed class Tag { public int Id; }
-    private static readonly ConditionalWeakTable<CardModel, Tag> CardIds = new();
-    private static int _nextCardId;
+    private static readonly ConditionalWeakTable<object, Tag> Ids = new();
+    private static int _nextId;
+    private static string _lastError = "";
 
-    // Hands change while a tap is on its way, so cards are named by a number that stays with the card.
-    public static int IdOf(CardModel card) => CardIds.GetValue(card, _ => new Tag { Id = ++_nextCardId }).Id;
+    // Things move while a tap is on its way, so each card or button is named by a number that stays with it.
+    public static int IdOf(object thing) => Ids.GetValue(thing, _ => new Tag { Id = ++_nextId }).Id;
 
     public static Player? Me()
     {
@@ -46,7 +47,15 @@ public static class GameState
         var me = Me();
         bool fighting = me != null && CombatManager.Instance.IsInProgress && me.PlayerCombatState != null
                         && me.Creature.CombatState != null;
-        if (!fighting) CardPictures.Forget();
+        if (run == null) CardPictures.Forget();
+        object? choice = null;
+        // One screen that a game update has changed must not take the rest of the panel down.
+        try { if (me != null) choice = Choices.Read(me); }
+        catch (Exception e)
+        {
+            if (_lastError != e.Message) ModEntry.Log("reading a choice failed: " + e);
+            _lastError = e.Message;
+        }
         return new
         {
             type = "state",
@@ -63,6 +72,8 @@ public static class GameState
             },
             potions = me?.PotionSlots.Select(Potion).ToList(),
             canUsePotions = me?.CanUseOrRemovePotions,
+            choice,
+            onMap = me != null && Choices.OnMap,
             combat = fighting ? Combat(me!) : null,
         };
     }
@@ -120,7 +131,7 @@ public static class GameState
         };
     }
 
-    private static object Card(CardModel card, PileType pile, bool canAct, HashSet<CardModel>? pickable, List<CardModel>? picked)
+    public static object Card(CardModel card, PileType pile, bool canAct, HashSet<CardModel>? pickable, List<CardModel>? picked)
     {
         UnplayableReason reason = UnplayableReason.None;
         bool playable = pile == PileType.Hand && card.CanPlay(out reason, out _);
@@ -171,6 +182,7 @@ public static class GameState
         foreach (var child in node.GetChildren())
         {
             if (child is T hit) yield return hit;
+            if (child is NCard) continue; // dozens of layers of drawing, and nothing to find
             foreach (var deeper in Find<T>(child)) yield return deeper;
         }
     }

@@ -87,6 +87,7 @@ public static class ModEntry
             case "potion": { var a = rest.Split(' ', 2); refused = Commands.UsePotion(int.Parse(a[0]), a[1]); break; }
             case "discard": { var a = rest.Split(' ', 2); refused = Commands.DiscardPotion(int.Parse(a[0]), a[1]); break; }
             case "pick": refused = Commands.Pick(int.Parse(rest)); break;
+            case "do": refused = Choices.Do(int.Parse(rest)); break;
             case "confirm": refused = Commands.ConfirmPick(); break;
         }
         // The panel shows a tap at once, so it is told how things stand even when nothing changed.
