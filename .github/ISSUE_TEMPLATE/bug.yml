@@ -1,0 +1,54 @@
+name: Something is wrong
+description: The panel stays empty, a tap does the wrong thing, the game crashes, ...
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you tap, what did you expect, and what happened instead? A picture of both screens helps a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be made to happen again?
+      placeholder: |
+        1. Start a fight as ...
+        2. Tap ...
+  - type: input
+    id: companion
+    attributes:
+      label: Companion version
+      description: Shown beside the companion in DroidDeck's Companion list.
+      placeholder: 0.7.0
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Game version
+      description: Small text in the top right corner of the game.
+      placeholder: v0.115.0
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and DroidDeck version
+      placeholder: AYN Thor, DroidDeck 0.9.0
+    validations:
+      required: true
+  - type: input
+    id: mods
+    attributes:
+      label: Other mods
+      description: If you use any, does it also happen without them?
+  - type: textarea
+    id: log
+    attributes:
+      label: Game log
+      description: |
+        Very useful for crashes and an empty panel. On the game's page in DroidDeck, open **Proton prefix**, then `drive_c/users/steamuser/AppData/Roaming/SlayTheSpire2/logs/godot.log`. Copy it before you start the game again.
+        The log can contain your Steam ID. Issues are public, so take it out first if you mind.
+      render: text

@@ -1,10 +1,28 @@
 # Slay the Spire 2 Second Screen
 
-A bottom-screen companion for Slay the Spire 2 on the AYN Thor, running in DroidDeck. Sister project to `void-war-second-screen`.
+Play Slay the Spire 2 from the bottom screen of the AYN Thor. Your hand, potions, rewards, events and rest sites are there to tap, drawn with the game's own art. It runs in [DroidDeck](https://gitlab.com/droiddeck/DroidDeck).
 
 ![Both screens of the Thor: a card aimed at an enemy on top, the same card raised in the hand below](docs/screenshot.png)
 
-Status: fights and the choices around them can be played from the bottom screen (0.7.0, for game version 0.115.0, the beta branch; it also builds for 0.111.1, where it has not been run yet). The merchant, the map and the relics are on the top screen. See [docs/approach.md](docs/approach.md).
+## What you need
+
+- An AYN Thor with DroidDeck. Other dual-screen devices have not been tried.
+- Slay the Spire 2 on Steam, installed in DroidDeck. Made for v0.115.0, the beta branch. It should also run on v0.111.1, but that has not been tried yet.
+
+Multiplayer has not been tested.
+
+## Install
+
+Everything is in one file, `sts2-second-screen.ddcompanion`, on the [Releases page](https://github.com/DdotCDotP2015/slay-the-spire-2-second-screen/releases).
+
+1. Close the game. Put the file in `Download/DroidDeck/Companions` on the device.
+2. With Steam running in DroidDeck, open Companion on the bottom screen, scroll down to Import and tap Import beside the file.
+3. In DroidDeck's Library, hold the game to open its page. Under Launch > Settings > Bottom-screen companion, pick Slay the Spire 2 Second Screen. DroidDeck puts the mod in the game's `mods` folder.
+4. Start the game from DroidDeck. The first time, the game asks whether mods may load; allow them and start it again.
+
+Turning the companion off takes the mod out again. If the mod is also installed from the Steam Workshop, the game loads the newer of the two.
+
+**Your saves:** the game keeps modded progress apart from normal progress, and copies the normal progress across the first time. Keep the game on the same Steam branch as on your other devices: an older version rewrites a newer save in its older format, and Steam Cloud passes that on.
 
 ## In a fight
 
@@ -20,39 +38,12 @@ Rewards, events, rest sites, treasure and every "choose a card" screen appear on
 
 - **Final choices take two taps:** the first marks it, the second takes it. An event option that would kill you glows red and says so.
 - **Rewards, Skip, Proceed, Back and Confirm take one tap.** So does picking cards when the game asks you to confirm afterwards.
-- **Merchant:** shopping is done on the top screen; the panel shows the merchant.
 - **Read a card:** hold it. A list that fades at the bottom scrolls.
-- The Crystal Sphere game is played on the top screen.
+- **On the top screen:** shopping, the map, relics and the Crystal Sphere game.
 
-## Install
+## Something wrong, or an idea?
 
-Everything is in one file, `sts2-second-screen.ddcompanion`: the panel and the game mod.
-
-1. Close the game. Put the file in `Download/DroidDeck/Companions` on the device.
-2. With Steam running in DroidDeck, open Companion on the bottom screen, scroll down to Import and tap Import beside the file.
-3. In DroidDeck's Library, hold the game to open its page. Under Launch > Settings > Bottom-screen companion, pick Slay the Spire 2 Second Screen. DroidDeck puts the mod in the game's `mods` folder.
-4. Start the game from DroidDeck. The first time, the game asks whether mods may load; allow them and start it again.
-
-Turning the companion off takes the mod out again. The game keeps modded progress apart from normal progress, and copies the normal progress across the first time. If the mod is also installed from the Steam Workshop, the game loads the newer of the two.
-
-## Build
-
-Needs the .NET 9 SDK in `tools/dotnet`, `sts2.dll` and `GodotSharp.dll` from the installed game in `work/ref`, and Android Platform Tools and droiddeckctl in `tools/`.
-
-- `./build.sh`: builds the mod and the package that carries it into `dist/`. With another game version's libraries in `work/ref-<version>`, it also checks that the mod's public calls fit that version
-- `./deploy.sh`: builds and installs the package on the connected Thor; the game must be closed
-- `./deploy.sh --restart`: the same, then starts the game
-- `./deploy.sh --panel`: only a changed panel, with the mod as last built; the game can stay open
-
-**The key:** any app on the device can reach the mod's port, so DroidDeck gives the game a secret key and shows it when it connects. The mod refuses everything without it. If the game was not started from DroidDeck with the companion turned on, there is no key and the mod stays off. After installing the companion, start the game again.
-
-**Saves:** keep the game on the Thor on the same Steam branch as on the PC. An older version rewrites a newer save in its older format, and Steam Cloud passes that on.
-
-## Publishing
-
-`workshop/` is the folder for [Mega Crit's uploader](https://github.com/megacrit/sts2-mod-uploader); `./build.sh` fills its `content/`. The title, text, tags and picture are in there; it starts out private. `image.png` is drawn from `image.html` and holds no game art. Keep the `mod_id.txt` and `uploaded_content.txt` that the uploader adds. The rules are at <https://megacrit.com/sts2-mod-rules/>.
-
-Game files, decompiled code and game art never go in this repo; the screenshot is the only picture of the game. The panel gets its art from the running game.
+If the panel stays empty, check that the companion is turned on and that you started the game from DroidDeck after turning it on. Otherwise [open an issue](https://github.com/DdotCDotP2015/slay-the-spire-2-second-screen/issues/new/choose). To build it or change it, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 

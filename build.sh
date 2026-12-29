@@ -18,8 +18,8 @@ versions="$(sed -nE 's/.*("version": "|<Version>)([0-9.]+).*/\2/p' "$root/mod/Se
 
 mkdir -p "$root/work" "$root/dist"
 if [ -z "${1:-}" ]; then
-    [ -x "$dotnet" ] || die ".NET SDK not found at $dotnet (see README)."
-    [ -f "$root/work/ref/sts2.dll" ] || die "No game libraries in work/ref (see README)."
+    [ -x "$dotnet" ] || die ".NET SDK not found at $dotnet (see CONTRIBUTING.md)."
+    [ -f "$root/work/ref/sts2.dll" ] || die "No game libraries in work/ref (see CONTRIBUTING.md)."
     export DOTNET_CLI_HOME="$root/tools" DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
     rm -rf "$root/work/build" "$root/dist/SecondScreen"
     "$dotnet" build "$root/mod" -c Release -o "$root/work/build" -v quiet

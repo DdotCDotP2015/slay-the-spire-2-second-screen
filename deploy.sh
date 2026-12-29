@@ -28,8 +28,8 @@ if not d.get("ok") or d.get("exitCode"):
 mode="${1:-}"
 [ $# -le 1 ] || die "expected at most one argument"
 case "$mode" in ""|--restart|--panel) ;; *) die "unknown option: $mode" ;; esac
-[ -f "$ctl" ] || die "droiddeckctl not found at $ctl (see README)."
-command -v adb >/dev/null || die "adb not found (see README)."
+[ -f "$ctl" ] || die "droiddeckctl not found at $ctl (see CONTRIBUTING.md)."
+command -v adb >/dev/null || die "adb not found (see CONTRIBUTING.md)."
 [ "$(adb get-state 2>/dev/null)" = device ] || die "No device. Connect it and allow debugging."
 
 if [ -z "${DD_LEASE:-}" ]; then

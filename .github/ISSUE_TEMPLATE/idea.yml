@@ -1,0 +1,11 @@
+name: Idea
+description: Something the bottom screen should do, or do better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: Say what you are trying to do while playing, not only the button you have in mind. The panel does not repeat what the top screen already shows.
+    validations:
+      required: true
