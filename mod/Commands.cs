@@ -35,6 +35,8 @@ public static class Commands
         PutDown();
         _next = card;
         _nextUntil = _aimUntil = Time.GetTicksMsec() + 500;
+        // The game lets a card without a target follow the pointer, which is wherever the top screen was last touched. It goes just above the hand.
+        if (GameState.Aims(card.TargetType) == null && NPlayerHand.Instance?.GetViewport() is { } view) MovePointer(view, view.GetVisibleRect().Size * new Vector2(0.5f, 0.75f));
         return null;
     }
 
@@ -61,6 +63,8 @@ public static class Commands
         hand._UnhandledInput(new InputEventAction { Action = Shortcuts[place], Pressed = true });
     }
 
+    private static NCardPlay? Playing(NPlayerHand hand) => hand.GetChildren().OfType<NCardPlay>().FirstOrDefault(p => !p.IsQueuedForDeletion());
+
     // Aiming starts wherever the pointer was left. When that is not on an enemy, the pointer goes to the first one.
     private static void Aim()
     {
@@ -77,14 +81,22 @@ public static class Commands
         else if (now <= _aimUntil && NCombatRoom.Instance?.CreatureNodes
                      .Where(n => n.Entity is { IsEnemy: true, IsHittable: true } && n.Hitbox.IsVisibleInTree() && aim.AllowedToTargetNode(n)).MinBy(n => n.Hitbox.GlobalPosition.X) is { } enemy)
         {
-            // The arrow follows the pointer itself, so that has to move; the event makes the enemy notice at once.
-            var view = enemy.GetViewport();
-            var spot = enemy.Hitbox.GetGlobalTransformWithCanvas() * (enemy.Hitbox.Size / 2);
-            view.WarpMouse(spot);
-            var at = view.GetScreenTransform() * spot;
-            Input.ParseInputEvent(new InputEventMouseMotion { Position = at, GlobalPosition = at });
+            MovePointer(enemy.GetViewport(), enemy.Hitbox.GetGlobalTransformWithCanvas() * (enemy.Hitbox.Size / 2));
         }
     }
+
+    // Arrows and held cards follow the pointer itself, so that has to move; the event makes whatever is under it notice at once.
+    private static void MovePointer(Viewport view, Vector2 spot)
+    {
+        view.WarpMouse(spot);
+        var at = view.GetScreenTransform() * spot;
+        Input.ParseInputEvent(new InputEventMouseMotion { Position = at, GlobalPosition = at });
+    }
+
+    // The game's picture of a potion slot with nothing in it.
+    public static string? EmptyBottle() =>
+        NRun.Instance?.GlobalUi.TopBar.PotionContainer is { } belt && Belt(belt).FirstOrDefault()?.GetNodeOrNull<TextureRect>("%EmptyIcon") is { Texture: not null } icon
+            ? Art.Offer("potion:empty", () => GodotObject.IsInstanceValid(icon) ? icon.Texture : null, icon.Modulate * icon.SelfModulate) : null;
 
     // The enemy the arrow is on, by name.
     public static string? Target() =>
@@ -107,7 +119,7 @@ public static class Commands
     }
 
     public static CardModel? Selected() => _next ?? (NPlayerHand.Instance is { InCardPlay: true } hand
-        ? hand.GetChildren().OfType<NCardPlay>().FirstOrDefault(p => !p.IsQueuedForDeletion())?.Holder?.CardModel : null);
+        ? Playing(hand)?.Holder?.CardModel : null);
 
     public static PotionModel? Thrown() =>
         NTargetManager.Instance is { IsInSelection: true } && NPlayerHand.Instance is not { InCardPlay: true } ? _thrown : null;

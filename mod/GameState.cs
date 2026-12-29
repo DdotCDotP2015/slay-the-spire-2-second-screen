@@ -10,6 +10,7 @@ using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 using MegaCrit.Sts2.Core.Nodes.Cards;
+using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
 using MegaCrit.Sts2.Core.Nodes.Screens.Overlays;
 using MegaCrit.Sts2.Core.Runs;
 
@@ -71,11 +72,22 @@ public static class GameState
                 gold = me.Gold,
             },
             potions = me?.PotionSlots.Select(Potion).ToList(),
+            emptyPotion = me == null ? null : Commands.EmptyBottle(),
             canUsePotions = me?.CanUseOrRemovePotions,
+            menu = run == null ? Menu() : null,
             choice,
             onMap = me != null && Choices.OnMap,
             combat = fighting ? Combat(me!) : null,
         };
+    }
+
+    private static NMainMenuBg? _menu;
+
+    // The main menu's own scenery, with the Spire in the middle.
+    private static string? Menu()
+    {
+        if (_menu == null || !GodotObject.IsInstanceValid(_menu) || !_menu.IsInsideTree()) _menu = Find<NMainMenuBg>(((SceneTree)Engine.GetMainLoop()).Root).FirstOrDefault();
+        return _menu == null ? null : RoomPicture.Offer("menu|" + _menu.SceneFilePath, _menu, _menu.Size * new Vector2(0.76f, 0.5f), 1150);
     }
 
     // What has to be tapped on the top screen, if anything.
@@ -120,6 +132,8 @@ public static class GameState
             draw = mine.DrawPile.Cards.Count,
             discard = mine.DiscardPile.Cards.Count,
             exhaust = mine.ExhaustPile.Cards.Count,
+            deck = me.Deck.Cards.Count,
+            glow = new { can = Html(NCardHighlight.playableColor), gold = Html(NCardHighlight.gold), red = Html(NCardHighlight.red) },
             selected = Commands.Selected() is { } held ? IdOf(held) : (int?)null,
             thrown = Commands.Thrown() is { } potion ? me.PotionSlots.ToList().IndexOf(potion) : (int?)null,
             target = Commands.Target(),
@@ -150,10 +164,13 @@ public static class GameState
             playable = playable && canAct,
             why = playable || pile != PileType.Hand ? null : Why(reason),
             gold = playable && canAct && card.ShouldGlowGold,
+            red = pile == PileType.Hand && canAct && card.ShouldGlowRed, // also when it can't be played
             pick = picked?.Contains(card) == true ? "picked" : pickable?.Contains(card) == true ? "open" : null,
             picture = CardPictures.Offer(card, pile, $"{cost}|{text}|{reason}"),
         };
     }
+
+    private static string Html(Color colour) => "#" + colour.ToHtml(false);
 
     private static string Why(UnplayableReason reason) => reason switch
     {
@@ -168,7 +185,7 @@ public static class GameState
     public static object Pile(string name)
     {
         var mine = CombatManager.Instance.IsInProgress ? Me()?.PlayerCombatState : null;
-        var pile = name switch { "draw" => mine?.DrawPile, "discard" => mine?.DiscardPile, "exhaust" => mine?.ExhaustPile, _ => null };
+        var pile = name switch { "deck" => Me()?.Deck, "draw" => mine?.DrawPile, "discard" => mine?.DiscardPile, "exhaust" => mine?.ExhaustPile, _ => null };
         IEnumerable<CardModel> cards = pile?.Cards ?? [];
         if (name == "draw") cards = cards.OrderBy(c => c.Rarity).ThenBy(c => c.Id.Entry, StringComparer.Ordinal);
         return new { type = "pile", name, cards = cards.Select(c => Card(c, pile!.Type, false, null, null)).ToList() };

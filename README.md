@@ -2,7 +2,7 @@
 
 A bottom-screen companion for Slay the Spire 2 on the AYN Thor, running in DroidDeck. Sister project to `void-war-second-screen`.
 
-Status: fights and the choices around them can be played from the bottom screen (0.6.0, for game version 0.115.0, the beta branch; it also builds for 0.111.1, where it has not been run yet). The merchant, the map, the deck and relic views are on the top screen. See [docs/approach.md](docs/approach.md).
+Status: fights and the choices around them can be played from the bottom screen (0.6.1, for game version 0.115.0, the beta branch; it also builds for 0.111.1, where it has not been run yet). The merchant, the map, the deck and relic views are on the top screen. See [docs/approach.md](docs/approach.md).
 
 ## In a fight
 

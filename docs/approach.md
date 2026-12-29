@@ -34,6 +34,9 @@ The same shape as the Void War companion. Only the game side changes: a normal m
 12. **Stay within the Workshop rules** (<https://megacrit.com/sts2-mod-rules/>), so publishing stays possible: C# only, no native calls, no launching programs, no loading code at run time. The rules do not mention network ports.
 13. **One file for both game versions (0.6.0).** Only members that v0.111.1 and v0.115.0 share are used; `NCardGrid.SortedCards` and `NPotionContainer.Holders` are new names for lists both versions keep, so those are read directly. `build.sh` builds against each version and stops unless the results are the same file.
 14. **A key for the port (0.6.0).** DroidDeck's `DROIDDECK_COMPANION_TOKEN`, sent by it as `auth <key>` through `link.hello`. Until then a client gets nothing, and it is dropped after three seconds. No key in the environment means no open port, so the mod does nothing on an ordinary PC.
+15. **Held cards wait in the middle (0.6.1).** The game lets a picked-up card without a target follow the pointer, which stays wherever the top screen was last touched, often a corner. `Select` moves the pointer just above the hand first. Setting the card's place instead does not work: the game eases it back every frame and it stops halfway.
+16. **The picked-up card lies on top (0.6.1).** It keeps its place, so the second tap lands on it, also along its old lower edge. The cards to its right close up and stay reachable; those to its left already are.
+17. **The game decides the glow (0.6.1).** Red, gold and blue come from the card's own checks and the game's own colours. Red also shows on a card that can't be played.
 
 ## Risks
 
@@ -61,7 +64,13 @@ The same shape as the Void War companion. Only the game side changes: a normal m
 
 ## Tested
 
-0.6.0 on the Thor, v0.115.0, 29 December 2026:
+0.6.1 on the Thor, v0.115.0, 29 December 2026:
+
+- Works: menu scenery when no run is open; empty bottles; the deck button, with the same cards in the same order as the game's deck screen; red glow out of arrows, with and without energy, going away when an arrow comes back; a card without a target held in the middle with the pointer left in four places along the left and right edges; nothing left hovering after Cancel; switching to a card on either side; the second tap; a hand of ten.
+- In a browser: hands of one to ten, every card raised in turn; each second tap hit the raised card, and every other card kept a tappable part.
+- No errors from the mod in the game log. Frame times were not measured again.
+
+0.6.0 on the Thor, same day and game version:
 
 - The key: DroidDeck 0.9.0 passes it to the game and the panel connects with it, also after a restart. On the device, a missing or wrong key, an HTTP request and a silent client got nothing and were closed. With the panel turned off in DroidDeck the mod logs "off" and opens no port.
 - The rewritten parts: an aimed and an unaimed potion, an upgrade grid of 16 cards with the last one picked, up to its preview. Also an attack, and a card played by touch.

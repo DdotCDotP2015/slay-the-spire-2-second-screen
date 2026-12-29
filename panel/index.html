@@ -17,16 +17,20 @@
   #potions { display:flex; gap:4px; }
   .potion { width:46px; height:46px; padding:3px; border:2px solid var(--edge); border-radius:8px; background:var(--panel); }
   .potion img { width:100%; height:100%; object-fit:contain; }
-  .potion.empty { opacity:.35; }
+  .potion.empty { border-color:transparent; background:none; }
   .potion.on { border-color:var(--gold); }
 
   #hand { position:relative; min-height:0; z-index:1; }
   .card { position:absolute; left:0; top:0; transition:transform .16s; }
   .card img { width:100%; height:100%; object-fit:contain; }
   .card.no img { filter:brightness(.55) saturate(.7); }
-  .card.can img { filter:drop-shadow(0 0 3px #58c7ea); }
-  .card.gold img { filter:drop-shadow(0 0 4px var(--gold)); }
+  .card.can img { filter:drop-shadow(0 0 3px var(--glow-can,#58c7ea)); }
+  .card.gold img { filter:drop-shadow(0 0 4px var(--glow-gold,#efc851)); }
+  .card.red img { filter:drop-shadow(0 0 3px var(--glow-red,#ff3020)) drop-shadow(0 0 5px var(--glow-red,#ff3020)); }
+  .card.red.no img { filter:brightness(.55) saturate(.7) drop-shadow(0 0 3px var(--glow-red,#ff3020)) drop-shadow(0 0 5px var(--glow-red,#ff3020)); }
   .card.on img { filter:drop-shadow(0 0 7px #fff3c4) drop-shadow(0 0 3px var(--gold)); }
+  /* A raised card still answers where its lower edge was, for the second tap. */
+  .card.on::after { content:""; position:absolute; left:0; top:100%; width:var(--own); height:26px; }
   .plain { height:92%; margin:4% 6%; padding:6px; border:2px solid var(--edge); border-radius:8px; background:var(--panel); font-size:11px; overflow:hidden; }
   .plain b { display:block; font-size:13px; }
 
@@ -96,6 +100,8 @@
   #shop { position:relative; height:100%; background:#1c1012 center/cover no-repeat; }
 
   #idle { height:100%; display:grid; place-content:center; justify-items:center; gap:8px; text-align:center; }
+  #idle.menu { background:#131a20 center/cover no-repeat; align-content:end; padding-bottom:22px; }
+  #idle.menu h1 { text-shadow:0 0 5px #000,0 0 5px #000,0 1px 2px #000; }
   #idle > img { width:72px; height:72px; object-fit:contain; }
   #idle h1 { font-size:20px; margin:0; color:var(--gold); }
   #idle .potions { display:flex; gap:6px; margin-top:8px; }
@@ -129,6 +135,7 @@
     <div class="gap"></div>
     <div class="count" data-tap="pile exhaust" id="exhaust"></div>
     <div class="count" data-tap="pile discard" id="discard"></div>
+    <div class="count" data-tap="pile deck" id="deck"></div>
     <div id="end" data-tap="end"></div>
   </div>
 </div>
@@ -182,7 +189,7 @@ function prune() {
 const put = (el, html) => { if (el._html !== html) { el._html = html; el.innerHTML = html; } };
 const cls = (el, name) => { if (el.className !== name) el.className = name; };
 function potionHtml(list) {
-  return (list ?? []).map((p, i) => p ? `<div class="potion${S.combat?.thrown === i ? " on" : ""}" data-tap="potion ${i}">${img(p.icon) || esc(p.name)}</div>` : `<div class="potion empty"></div>`).join("");
+  return (list ?? []).map((p, i) => p ? `<div class="potion${S.combat?.thrown === i ? " on" : ""}" data-tap="potion ${i}">${img(p.icon) || esc(p.name)}</div>` : `<div class="potion empty">${img(S.emptyPotion)}</div>`).join("");
 }
 
 function draw() {
@@ -201,7 +208,8 @@ function draw() {
   if (!c) { hand.clear(); $("hand").replaceChildren(); drawIdle(); drawSheet(); return; }
   put($("potions"), potionHtml(S.potions));
   put($("energy"), `${img(c.energyIcon)}<b>${c.energy}/${c.maxEnergy}</b>`);
-  for (const k of ["draw", "discard", "exhaust"]) put($(k), `${img(UI + k + "_pile.png") || k}<b>${c[k]}</b>`);
+  for (const k of ["draw", "discard", "exhaust", "deck"]) put($(k), `${img(k === "deck" ? ATLAS + "ui_atlas.sprites/top_bar/top_bar_deck.tres" : UI + k + "_pile.png") || k}<b>${c[k]}</b>`);
+  for (const k in c.glow) document.documentElement.style.setProperty("--glow-" + k, c.glow[k]);
   const confirming = !!c.picking;
   put($("end"), `${img(UI + "end_turn_button.png")}<b>${confirming ? "Confirm" : c.canAct ? "End turn" : "Wait"}</b>`);
   cls($("end"), (confirming ? c.picking.canConfirm : c.canAct && endedRound !== c.round) ? "" : "off");
@@ -257,6 +265,10 @@ function drawHand(c) {
   // One row, overlapping like the game's own hand when it gets full.
   const w = Math.min((H - LIFT) * RATIO, W / 2.7), tall = w / RATIO, seen = new Set();
   const step = n > 1 ? Math.min(w, (W - w) / (n - 1)) : 0, left = (W - w - step * (n - 1)) / 2;
+  // The picked-up card lies over the others and stays under the finger for the second tap. Those to its right move aside, so they can be tapped too.
+  const up = c.picking ? -1 : c.hand.findIndex(k => k.id === c.selected), right = up < 0 ? 0 : n - 1 - up;
+  const gap = right > 1 ? Math.max(step, Math.min(w, step * right - 22 * (right - 1))) : step, rest = right > 1 ? (step * right - gap) / (right - 1) : step;
+  const at = i => left + step * i + (right && i > up ? gap + rest * (i - up - 1) - step * (i - up) : 0);
   c.hand.forEach((k, i) => {
     seen.add(k.id);
     let el = hand.get(k.id);
@@ -267,17 +279,19 @@ function drawHand(c) {
     if (url) el._last = url;
     put(el, el._last ? `<img src="${el._last}" alt="">` : `<div class="plain"><b>${esc(k.cost)} · ${esc(k.name)}</b>${esc(k.text)}</div>`);
     const on = !c.picking && c.selected === k.id || k.pick === "picked";
-    cls(el, "card " + (c.picking ? (k.pick ? "can" : "no") : k.gold ? "gold" : k.playable ? "can" : "no") + (on ? " on" : ""));
-    // A chosen card rises where it is, so the cards beside it can still be tapped.
-    el.style.zIndex = i;
+    cls(el, "card " + (c.picking ? (k.pick ? "can" : "no") : k.gold ? "gold" : (k.red ? "red " : "") + (k.playable ? (k.red ? "" : "can") : "no")) + (on ? " on" : ""));
+    el.style.zIndex = i === up ? n : i;
+    el.style.setProperty("--own", (i === n - 1 ? w : Math.min(w, step)) + "px");
     el.style.width = w + "px"; el.style.height = tall + "px";
-    el.style.transform = `translate(${left + i * step}px,${(H - tall + LIFT) / 2 - (on ? LIFT : 0)}px)`;
+    el.style.transform = `translate(${at(i)}px,${(H - tall + LIFT) / 2 - (on ? LIFT : 0)}px)`;
   });
   for (const [id, el] of hand) if (!seen.has(id)) { el.remove(); hand.delete(id); }
 }
 
 function drawIdle() {
-  const h = S?.hero;
+  const h = S?.hero, u = link === "connected" && !h ? pic(S?.menu) : null, want = u ? `url(${u})` : "";
+  cls($("idle"), u ? "menu" : "");
+  if ($("idle")._url !== want) $("idle").style.backgroundImage = $("idle")._url = want;
   put($("idle"), link !== "connected" ? `<h1>${link === "port_busy" ? "Port busy" : DD ? "Waiting for the game" : "Open this panel in DroidDeck"}</h1>`
     : !h ? "<h1>No run in progress</h1>"
     : `${img(h.icon)}<h1>${esc(h.name)}</h1><div>${S.onMap ? "Choose your path on the top screen" : "Fights and choices appear here"}</div><div class="potions">${potionHtml(S.potions)}</div>`);
@@ -290,7 +304,7 @@ function drawSheet() {
   let title = "", body = "", acts = "";
   if (sheet?.kind === "pile") {
     if (!c) sheet = null;
-    else { title = `${sheet.name[0].toUpperCase() + sheet.name.slice(1)} pile (${sheet.cards.length})`; body = sheet.cards.length ? `<div class="grid">${sheet.cards.map(k => `<div data-tap="zoom ${esc(k.picture)}">${img(k.picture) || `<div class="plain"><b>${esc(k.cost)} · ${esc(k.name)}</b>${esc(k.text)}</div>`}</div>`).join("")}</div>` : "Empty"; }
+    else { title = `${sheet.name === "deck" ? "Deck" : sheet.name[0].toUpperCase() + sheet.name.slice(1) + " pile"} (${sheet.cards.length})`; body = sheet.cards.length ? `<div class="grid">${sheet.cards.map(k => `<div data-tap="zoom ${esc(k.picture)}">${img(k.picture) || `<div class="plain"><b>${esc(k.cost)} · ${esc(k.name)}</b>${esc(k.text)}</div>`}</div>`).join("")}</div>` : "Empty"; }
   } else if (sheet?.kind === "zoom") { body = `<div class="big" data-tap="close">${img(sheet.picture)}</div>`; }
   else if (sheet?.kind === "potion") {
     const p = S?.potions?.[sheet.slot];
