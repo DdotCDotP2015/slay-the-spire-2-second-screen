@@ -6,8 +6,6 @@ Bug reports and ideas are welcome as [issues](https://github.com/DdotCDotP2015/s
 
 - **No game files, game art or decompiled code** in the repo, in issues or in pull requests. Screenshots are fine. The panel gets its art from the running game.
 - **Stay within [Mega Crit's mod rules](https://megacrit.com/sts2-mod-rules/):** C# only, no native calls, no starting programs, no loading code at run time.
-- **Don't repeat the top screen.** The panel shows what you can act on.
-- **Act the way the game's own interface does,** after the game's own checks, so the panel can never do what a player could not.
 
 ## How it fits together
 
