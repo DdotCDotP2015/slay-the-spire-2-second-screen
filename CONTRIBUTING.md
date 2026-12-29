@@ -9,7 +9,7 @@ Bug reports and ideas are welcome as [issues](https://github.com/DdotCDotP2015/s
 
 ## How it fits together
 
-`mod/` is a C# mod that runs in the game. `panel/index.html` is the page on the bottom screen. They talk through DroidDeck, one line of text per message. [docs/approach.md](docs/approach.md) explains the choices, what went wrong along the way, and what has been tested.
+`mod/` is a C# mod that runs in the game. `panel/index.html` is the page on the bottom screen. They talk through DroidDeck, one line of text per message.
 
 ## Build
 
