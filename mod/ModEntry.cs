@@ -43,6 +43,9 @@ public static class ModEntry
             }
         }
 
+        try { Commands.OnFrame(); }
+        catch (Exception e) { Log("selecting a card failed: " + e); }
+
         if (_link!.ClientCount == 0) return;
         try { CardPictures.OnFrame(); }
         catch (Exception e) { Log("drawing cards failed: " + e); }
@@ -72,20 +75,22 @@ public static class ModEntry
         string? refused = null;
         switch (part[0])
         {
-            case "hello": _lastState = ""; break; // send the whole state again, for a panel that has just connected
+            case "hello": break; // send the whole state again, for a panel that has just connected
             case "ping": Send(client, new { type = "pong" }); break;
             case "art": Art.Request(rest, m => Send(client, m)); break;
             case "pile": Send(client, GameState.Pile(rest)); break;
-            case "play": { var a = rest.Split(' '); refused = Commands.Play(int.Parse(a[0]), Target(a, 1)); break; }
+            case "select": refused = Commands.Select(int.Parse(rest)); break;
+            case "cancel": refused = Commands.PutDown(); break;
+            case "play": refused = Commands.Play(int.Parse(rest)); break;
             case "end": refused = Commands.EndTurn(int.Parse(rest)); break;
             // The name comes last because it can hold spaces.
-            case "potion": { var a = rest.Split(' ', 3); refused = Commands.UsePotion(int.Parse(a[0]), a[2], Target(a, 1)); break; }
+            case "potion": { var a = rest.Split(' ', 2); refused = Commands.UsePotion(int.Parse(a[0]), a[1]); break; }
             case "discard": { var a = rest.Split(' ', 2); refused = Commands.DiscardPotion(int.Parse(a[0]), a[1]); break; }
             case "pick": refused = Commands.Pick(int.Parse(rest)); break;
             case "confirm": refused = Commands.ConfirmPick(); break;
         }
+        // The panel shows a tap at once, so it is told how things stand even when nothing changed.
+        if (part[0] is not ("ping" or "art" or "pile")) _lastState = "";
         if (refused != null) Send(client, new { type = "refused", text = refused });
     }
-
-    private static uint? Target(string[] parts, int i) => i < parts.Length && uint.TryParse(parts[i], out uint id) ? id : null;
 }

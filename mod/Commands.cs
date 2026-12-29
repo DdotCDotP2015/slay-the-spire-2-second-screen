@@ -1,10 +1,12 @@
+using Godot;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
-using MegaCrit.Sts2.Core.Entities.Cards;
-using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.ControllerInput;
+using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Potions;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
@@ -14,33 +16,96 @@ namespace SecondScreen;
 // Carries out taps. Each returns null, or the reason it was refused. The game's own checks decide.
 public static class Commands
 {
-    private const string NotNow = "Not possible right now";
+    private const string NotNow = "Not possible right now", Gone = "That card has left your hand";
 
-    public static string? Play(int cardId, uint? targetId)
+    private static CardModel? _next;
+    private static ulong _nextUntil;
+    private static PotionModel? _thrown;
+
+    // Picks a card up in the game, as its number keys do: it then waits for a tap on the top screen.
+    public static string? Select(int cardId)
     {
         if (GameState.Me() is not { } me || !Ready(me)) return NotNow;
-        if (me.PlayerCombatState!.Hand.Cards.FirstOrDefault(c => GameState.IdOf(c) == cardId) is not { } card) return "That card has left your hand";
+        if (InHand(me, cardId) is not { } card) return Gone;
         if (!card.CanPlay()) return "That card can't be played now";
-        if (!Aim(me, card.TargetType, targetId, out var target)) return "Choose a target";
-        if (!card.CanPlayTargeting(target)) return "That card can't be played there";
-        return card.TryManualPlay(target) ? null : NotNow;
+        PutDown();
+        _next = card;
+        _nextUntil = Time.GetTicksMsec() + 500;
+        return null;
+    }
+
+    // A card just put down holds the hand until the end of the frame, so the next one may have to wait for it.
+    public static void OnFrame()
+    {
+        if (_next is not { } card || NPlayerHand.Instance is not { } hand) return;
+        if (Time.GetTicksMsec() > _nextUntil) _next = null;
+        if (_next == null || hand.InCardPlay) return;
+        _next = null;
+        int place = hand.ActiveHolders.ToList().FindIndex(h => h.CardModel == card);
+        if (place < 0 || place >= Shortcuts.Length || GameState.Me() is not { } me || !Ready(me)) return;
+        TouchMode();
+        hand._UnhandledInput(new InputEventAction { Action = Shortcuts[place], Pressed = true });
+    }
+
+    private static readonly StringName[] Shortcuts =
+    [
+        MegaInput.selectCard1, MegaInput.selectCard2, MegaInput.selectCard3, MegaInput.selectCard4, MegaInput.selectCard5,
+        MegaInput.selectCard6, MegaInput.selectCard7, MegaInput.selectCard8, MegaInput.selectCard9, MegaInput.selectCard10,
+    ];
+
+    // With a controller in use the game aims by direction, and a touch would only cancel that.
+    private static void TouchMode()
+    {
+        if (NControllerManager.Instance is { IsUsingDirectionalNavigation: true } input) input.ForceMouseMode();
+    }
+
+    public static CardModel? Selected() => _next ?? (NPlayerHand.Instance is { InCardPlay: true } hand
+        ? hand.GetChildren().OfType<NCardPlay>().FirstOrDefault(p => !p.IsQueuedForDeletion())?.Holder?.CardModel : null);
+
+    public static PotionModel? Thrown() =>
+        NTargetManager.Instance is { IsInSelection: true } && NPlayerHand.Instance is not { InCardPlay: true } ? _thrown : null;
+
+    // Returns a picked-up card to the hand, or puts away a potion that is being aimed.
+    public static string? PutDown()
+    {
+        var held = Selected();
+        _next = null;
+        if (NTargetManager.Instance is { IsInSelection: true } aim) aim.CancelTargeting();
+        if (held != null) NPlayerHand.Instance?.TryCancelCardPlay(held);
+        return null;
+    }
+
+    // For cards that need no target.
+    public static string? Play(int cardId)
+    {
+        if (GameState.Me() is not { } me || !Ready(me)) return NotNow;
+        if (InHand(me, cardId) is not { } card) return Gone;
+        if (GameState.Aims(card.TargetType) != null) return "Choose a target on the top screen";
+        if (!card.CanPlay()) return "That card can't be played now";
+        PutDown();
+        return card.TryManualPlay(null) ? null : NotNow;
     }
 
     // The round comes with the tap, so a second tap can't end the following turn.
     public static string? EndTurn(int round)
     {
         if (GameState.Me() is not { } me || !Ready(me) || me.Creature.CombatState!.RoundNumber != round) return NotNow;
+        PutDown();
         PlayerCmd.EndTurn(me, canBackOut: false);
         return null;
     }
 
-    public static string? UsePotion(int slot, string name, uint? targetId)
+    public static string? UsePotion(int slot, string name)
     {
         if (GameState.Me() is not { } me || PotionAt(me, slot, name) is not { } potion) return "That potion is gone";
         if (potion.IsQueued || potion.Usage == PotionUsage.Automatic || !me.CanUseOrRemovePotions || !potion.PassesCustomUsabilityCheck) return NotNow;
         if (CombatManager.Instance.IsInProgress ? !Ready(me) : potion.Usage == PotionUsage.CombatOnly) return NotNow;
-        if (!Aim(me, potion.TargetType, targetId, out var target)) return "Choose a target";
-        potion.EnqueueManualUse(target);
+        if (NRun.Instance?.GlobalUi.TopBar.PotionContainer.Holders.FirstOrDefault(h => h.Potion?.Model == potion) is not { } holder) return NotNow;
+        PutDown();
+        TouchMode();
+        _thrown = potion;
+        // The game's own Use button: a potion that needs a target then waits for a tap on the top screen.
+        TaskHelper.RunSafely(holder.UsePotion());
         return null;
     }
 
@@ -78,26 +143,11 @@ public static class Commands
         return null;
     }
 
-    // Leaves alone a card that is being dragged or chosen on the top screen.
-    private static bool Ready(Player me) =>
-        GameState.CanAct(me) && NPlayerHand.Instance is not ({ InCardPlay: true } or { IsInCardSelection: true });
+    private static bool Ready(Player me) => GameState.CanAct(me) && NPlayerHand.Instance is not { IsInCardSelection: true };
+
+    private static CardModel? InHand(Player me, int cardId) =>
+        me.PlayerCombatState!.Hand.Cards.FirstOrDefault(c => GameState.IdOf(c) == cardId);
 
     private static PotionModel? PotionAt(Player me, int slot, string name) =>
         slot >= 0 && slot < me.PotionSlots.Count && me.PotionSlots[slot] is { } p && Text.Of(() => p.Title) == name ? p : null;
-
-    private static bool Aim(Player me, TargetType type, uint? id, out Creature? target)
-    {
-        target = null;
-        switch (type)
-        {
-            case TargetType.AnyEnemy:
-                target = id == null ? null : me.Creature.CombatState?.HittableEnemies.FirstOrDefault(e => e.CombatId == id);
-                return target != null;
-            case TargetType.AnyPlayer:
-                target = me.Creature;
-                return true;
-            default:
-                return true;
-        }
-    }
 }

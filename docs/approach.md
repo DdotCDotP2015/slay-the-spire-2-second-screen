@@ -23,9 +23,10 @@ The same shape as the Void War companion. Only the game side changes: a normal m
 1. **Our own small mod, not an existing one.** STS2MCP (MIT) and STS2-Agent already expose state and actions over HTTP, which proves the idea. They are built for AI players: no card art, and polling rather than pushing. STS2MCP is a useful reference for how each screen is read and driven.
 2. **Plain TCP sockets, not `HttpListener`.** On Windows, .NET's `HttpListener` sits on the `http.sys` driver, which Wine only partly implements. DroidDeck's link takes TCP lines anyway.
 3. **Read ten times a second, send only changes.** Simpler than following the game's events, and it misses nothing.
-4. **Act the way the game's own UI does.** `CardModel.TryManualPlay`, `PlayerCmd.EndTurn` and `PotionModel.EnqueueManualUse`, after the game's own checks. All game access happens on the main thread. Every command names what it means (card id, round, potion name), so a late tap is refused instead of hitting something else.
+4. **Act the way the game's own UI does.** `CardModel.TryManualPlay`, `PlayerCmd.EndTurn` and `NPotionHolder.UsePotion`, after the game's own checks. All game access happens on the main thread. Every command names what it means (card id, round, potion name), so a late tap is refused instead of hitting something else.
 5. **Art live from the game.** Cards are drawn by the game's own card scene in a hidden viewport, so numbers, upgrades and colours are always right. Icons come straight from their textures, as WebP. The panel keeps both in memory.
-6. **Stay within the Workshop rules** (<https://megacrit.com/sts2-mod-rules/>), so publishing stays possible: C# only, no native calls, no launching programs, no loading code at run time. The rules do not mention network ports.
+6. **Pick cards up in the game (0.3.0).** The panel does not repeat what the top screen shows, so targets are tapped there. The mod hands `NPlayerHand` the same input as the number keys 1 to 0: that way the card waits without a held pointer, while the way a mouse click starts it waits for the pointer to reach the play area. The mod leaves controller mode first, because there a touch cancels aiming. The panel shows as picked up whatever the game says is.
+7. **Stay within the Workshop rules** (<https://megacrit.com/sts2-mod-rules/>), so publishing stays possible: C# only, no native calls, no launching programs, no loading code at run time. The rules do not mention network ports.
 
 ## Risks
 
@@ -45,7 +46,13 @@ The same shape as the Void War companion. Only the game side changes: a normal m
 
 ## Tested
 
-On the Thor, v0.115.0, 29 December 2026, as the Fool, with potions and extra cards from the developer console:
+0.3.0 on the Thor, same day and game version, with real touches on both screens:
+
+- Works: picking a card up from the panel, switching, putting back, Cancel, a tap on empty ground; aiming cards and a thrown potion at a chosen enemy; a card without a target played from either screen; a card picked up on the top screen showing on the panel; choosing a card to discard; ending the turn with a card picked up; taking over from controller mode; a hand of ten; five selections sent at once. No errors from the mod in the game log, and every frame on time in a six-second sample.
+- A picked card rises on the panel but does not grow: an enlarged one covered its neighbours, and a tap meant for them put it back.
+- Not tested: aiming at allies (multiplayer).
+
+0.2.0 on the Thor, v0.115.0, 29 December 2026, as the Fool, with potions and extra cards from the developer console:
 
 - Works: playing cards with and without a target, automatic target, end turn, energy, block, piles, powers, intents, arrows, one orb, stars; an aimed and an unaimed potion, discarding a potion; picking one card, any number, and one to upgrade; a hand of ten; winning a fight; refusing impossible or late commands; blocking play while a choice is open.
 - 293 of 294 frames on time in a six-second sample during a fight.
@@ -54,7 +61,7 @@ On the Thor, v0.115.0, 29 December 2026, as the Fool, with potions and extra car
 ## Milestones
 
 1. A mod that loads and sends "hello", version and current screen to a bare panel. **Done.**
-2. Combat: hand with real art, energy, piles, end turn, enemies with intents, targeting, potions. **Done.**
+2. Combat: hand with real art, energy, piles, end turn, targeting, potions. **Done in 0.2.0;** 0.3.0 moves targeting to the top screen.
 3. Choices: card rewards, events, rest sites, shop, treasure, card selection.
 4. Map, deck and relic views.
 

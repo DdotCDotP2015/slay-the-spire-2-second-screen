@@ -3,12 +3,9 @@ using Godot;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Cards;
-using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Potions;
-using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.MonsterMoves.Intents;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
@@ -70,13 +67,16 @@ public static class GameState
         };
     }
 
+    // What has to be tapped on the top screen, if anything.
+    public static string? Aims(TargetType type) => type switch { TargetType.AnyEnemy => "enemy", TargetType.AnyAlly => "ally", _ => null };
+
     private static object? Potion(PotionModel? potion, int slot) => potion == null ? null : new
     {
         slot,
         name = Text.Of(() => potion.Title),
         text = Text.Of(() => potion.DynamicDescription),
         icon = Art.Offer("potion:" + potion.Id.Entry, () => potion.Image),
-        aims = potion.TargetType == TargetType.AnyEnemy,
+        aims = Aims(potion.TargetType),
         usable = potion.Usage != PotionUsage.Automatic && !potion.IsQueued && potion.PassesCustomUsabilityCheck,
         combatOnly = potion.Usage == PotionUsage.CombatOnly,
         queued = potion.IsQueued,
@@ -106,29 +106,11 @@ public static class GameState
             energy = mine.Energy,
             maxEnergy = mine.MaxEnergy,
             energyIcon = Art.Offer("energy:" + me.Character.CardPool.EnergyColorName, () => Art.FromPath(me.Character.CardPool.EnergyIconPath)),
-            stars = me.Character.ShouldAlwaysShowStarCounter || mine.Stars > 0 ? mine.Stars : (int?)null,
-            arrows = me.Character.BaseArrowSlotCount > 0 ? new { ready = mine.AvailableArrowCount, slots = mine.Arrows.Count } : null,
-            block = me.Creature.Block,
-            powers = Powers(me.Creature),
-            orbs = mine.OrbQueue is { Capacity: > 0 } q ? new
-            {
-                slots = q.Capacity,
-                list = q.Orbs.Select(o => new
-                {
-                    name = Text.Of(() => o.Title),
-                    icon = Art.Offer("orb:" + o.Id.Entry, () => o.Icon),
-                    passive = (int)o.PassiveVal,
-                    evoke = (int)o.EvokeVal,
-                }).ToList(),
-            } : null,
-            pets = mine.Pets.Where(p => p.IsAlive && p.MaxHp > 0).Select(p => new
-            {
-                name = Text.Of(() => p.Monster?.Title), hp = p.CurrentHp, maxHp = p.MaxHp, block = p.Block, powers = Powers(p),
-            }).ToList(),
             draw = mine.DrawPile.Cards.Count,
             discard = mine.DiscardPile.Cards.Count,
             exhaust = mine.ExhaustPile.Cards.Count,
-            enemies = state.Enemies.Where(e => e.IsAlive).Select(e => Enemy(e, state)).ToList(),
+            selected = Commands.Selected() is { } held ? IdOf(held) : (int?)null,
+            thrown = Commands.Thrown() is { } potion ? me.PotionSlots.ToList().IndexOf(potion) : (int?)null,
             hand = cards.Select(c => Card(c, PileType.Hand, canAct, pickable, picked)).ToList(),
             picking = picking ? new
             {
@@ -152,7 +134,7 @@ public static class GameState
             cost,
             text,
             kind = card.Type.ToString(),
-            aims = card.TargetType == TargetType.AnyEnemy,
+            aims = Aims(card.TargetType),
             playable = playable && canAct,
             why = playable || pile != PileType.Hand ? null : Why(reason),
             gold = playable && canAct && card.ShouldGlowGold,
@@ -178,68 +160,6 @@ public static class GameState
         IEnumerable<CardModel> cards = pile?.Cards ?? [];
         if (name == "draw") cards = cards.OrderBy(c => c.Rarity).ThenBy(c => c.Id.Entry, StringComparer.Ordinal);
         return new { type = "pile", name, cards = cards.Select(c => Card(c, pile!.Type, false, null, null)).ToList() };
-    }
-
-    private static object Enemy(Creature enemy, ICombatState state)
-    {
-        var intents = new List<object>();
-        foreach (var intent in enemy.Monster?.NextMove?.Intents ?? [])
-        {
-            // Labels can fail while an enemy changes its move; the next update has them.
-            try
-            {
-                var targets = state.PlayerCreatures;
-                var tip = intent.GetHoverTip(targets, enemy);
-                var picture = intent.GetTexture(targets, enemy);
-                intents.Add(new
-                {
-                    kind = intent.IntentType.ToString(),
-                    label = Text.Of(() => intent.GetIntentLabel(targets, enemy)),
-                    damage = intent is AttackIntent a ? a.GetTotalDamage(targets, enemy) : (int?)null,
-                    title = Text.Plain(tip.Title),
-                    text = Text.Plain(tip.Description),
-                    icon = picture == null ? null : Art.Offer("intent:" + (picture.ResourcePath is { Length: > 0 } p ? p : intent.IntentType.ToString()), () => picture),
-                });
-            }
-            catch (Exception) { }
-        }
-        return new
-        {
-            id = enemy.CombatId,
-            name = Text.Of(() => enemy.Monster?.Title),
-            hp = enemy.CurrentHp,
-            maxHp = enemy.MaxHp,
-            endless = enemy.HpDisplay != HpDisplay.Normal,
-            block = enemy.Block,
-            canTarget = state.HittableEnemies.Contains(enemy),
-            powers = Powers(enemy),
-            intents,
-        };
-    }
-
-    private static List<object> Powers(Creature creature)
-    {
-        var list = new List<object>();
-        foreach (var power in creature.Powers)
-        {
-            try
-            {
-                if (!power.IsVisible) continue;
-                string text = "";
-                foreach (var tip in power.HoverTips)
-                    if (tip is HoverTip t && t.Id == power.Id.ToString()) { text = Text.Plain(t.Description); break; }
-                list.Add(new
-                {
-                    name = Text.Of(() => power.Title),
-                    amount = power.DisplayAmount,
-                    bad = power.TypeForCurrentAmount == MegaCrit.Sts2.Core.Entities.Powers.PowerType.Debuff,
-                    text = text.Length > 0 ? text : Text.Of(() => power.SmartDescription),
-                    icon = Art.Offer("power:" + power.Id.Entry, () => power.Icon),
-                });
-            }
-            catch (Exception) { }
-        }
-        return list;
     }
 
     // Choosing a card to upgrade moves it from the hand to a before-and-after preview.

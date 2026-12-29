@@ -10,39 +10,18 @@
   html, body { margin:0; height:100%; overflow:hidden; background:#131a20; color:var(--ink); font:14px/1.25 Georgia, "Noto Serif", serif; font-variant-numeric:lining-nums; user-select:none; -webkit-user-select:none; touch-action:manipulation; }
   [hidden] { display:none !important; }
   img { display:block; pointer-events:none; }
-  #fight { height:100%; display:grid; grid-template-rows:auto auto minmax(0,1fr) auto; gap:5px; padding:5px; }
+  #fight { height:100%; display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:5px; padding:5px; }
 
-  #enemies { display:flex; gap:5px; justify-content:center; min-height:84px; }
-  .enemy { flex:1 1 0; max-width:240px; min-width:0; padding:4px 6px 5px; background:var(--panel); border:2px solid var(--edge); border-radius:8px; }
-  .aim .enemy.can { border-color:var(--gold); box-shadow:0 0 9px #efc85199; }
-  .intents { display:flex; justify-content:center; gap:6px; height:32px; }
-  .intent { display:flex; align-items:center; font-weight:bold; font-size:16px; }
-  .intent img { height:32px; width:32px; object-fit:contain; }
-  .name { text-align:center; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .bar { position:relative; height:17px; margin-top:2px; background:#0b0f13; border-radius:9px; overflow:hidden; }
-  .bar i { position:absolute; inset:0 auto 0 0; background:var(--red); }
-  .bar.guard i { background:#4a87b0; }
-  .bar b { position:absolute; inset:0; text-align:center; font-size:12px; line-height:17px; text-shadow:0 1px 2px #000; }
-  .powers { display:flex; flex-wrap:wrap; gap:1px 5px; margin-top:3px; min-height:20px; max-height:41px; overflow:hidden; }
-  .power { display:flex; align-items:center; font-size:12px; font-weight:bold; }
-  .power.bad { color:var(--bad); }
-  .power img { width:20px; height:20px; object-fit:contain; }
-
-  #hero { display:flex; align-items:center; gap:8px; min-height:46px; }
-  #heroTile { flex:1; min-width:0; display:flex; align-items:center; gap:7px; }
-  #heroTile > img { width:38px; height:38px; object-fit:contain; }
-  #heroTile > div { flex:1; min-width:0; }
-  #heroTile .powers { max-height:20px; }
-  .extra { display:flex; gap:6px; font-size:12px; align-items:center; }
-  .extra img { width:22px; height:22px; object-fit:contain; }
+  #top { display:flex; align-items:center; gap:8px; height:46px; }
+  #hint { flex:1; min-width:0; text-align:center; font-size:16px; color:var(--gold); }
   #potions { display:flex; gap:4px; }
-  .potion { width:44px; height:44px; padding:3px; border:2px solid var(--edge); border-radius:8px; background:var(--panel); }
+  .potion { width:46px; height:46px; padding:3px; border:2px solid var(--edge); border-radius:8px; background:var(--panel); }
   .potion img { width:100%; height:100%; object-fit:contain; }
   .potion.empty { opacity:.35; }
   .potion.on { border-color:var(--gold); }
 
   #hand { position:relative; min-height:0; z-index:1; }
-  .card { position:absolute; left:0; top:0; transition:transform .16s; transform-origin:0 0; }
+  .card { position:absolute; left:0; top:0; transition:transform .16s; }
   .card img { width:100%; height:100%; object-fit:contain; }
   .card.no img { filter:brightness(.55) saturate(.7); }
   .card.can img { filter:drop-shadow(0 0 3px #58c7ea); }
@@ -58,7 +37,7 @@
   #energy { position:relative; width:58px; height:58px; }
   #energy img { width:100%; height:100%; object-fit:contain; }
   #energy b { position:absolute; inset:0; display:grid; place-items:center; font-size:20px; text-shadow:0 0 4px #000,0 0 4px #000,0 1px 2px #000; }
-  #hint { flex:1; min-width:0; text-align:center; color:var(--gold); }
+  .gap { flex:1; }
   #end { position:relative; width:126px; height:56px; display:grid; place-items:center; }
   #end img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
   #end b { position:relative; font-size:15px; text-shadow:0 1px 3px #000,0 0 3px #000; }
@@ -90,13 +69,12 @@
 <body>
 <div id="idle"></div>
 <div id="fight" hidden>
-  <div id="enemies"></div>
-  <div id="hero"><div id="heroTile" data-tap="me"></div><div id="potions"></div></div>
+  <div id="top"><div id="potions"></div><div id="hint"></div><span class="btn" id="cancel" data-tap="cancel">Cancel</span></div>
   <div id="hand"></div>
   <div id="foot">
     <div id="energy"></div>
     <div class="count" data-tap="pile draw" id="draw"></div>
-    <div id="hint"></div>
+    <div class="gap"></div>
     <div class="count" data-tap="pile exhaust" id="exhaust"></div>
     <div class="count" data-tap="pile discard" id="discard"></div>
     <div id="end" data-tap="end"></div>
@@ -107,12 +85,12 @@
 <script src="/droiddeck/bridge.js"></script>
 <script>
 "use strict";
-const UI = "res://images/packed/combat_ui/", RATIO = 340 / 470;
+const UI = "res://images/packed/combat_ui/", RATIO = 340 / 470, LIFT = 26;
 const DD = window.droiddeck || null, $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
 const send = line => { if (DD) DD.send(line); };
 const art = new Map();       // key -> picture address, or null while it is on its way
-let link = "", S = null, sel = null, sheet = null, endedRound = -1;
+let link = "", S = null, sheet = null, endedRound = -1;
 
 // ---- pictures: each is asked for once and kept
 function pic(key) {
@@ -142,39 +120,23 @@ function prune() {
 // ---- drawing: a part is only touched when its markup changed
 const put = (el, html) => { if (el._html !== html) { el._html = html; el.innerHTML = html; } };
 const cls = (el, name) => { if (el.className !== name) el.className = name; };
-function bar(hp, max, block, endless) {
-  const w = endless ? 100 : Math.max(0, Math.min(100, 100 * hp / max));
-  return `<div class="bar${block ? " guard" : ""}"><i style="width:${w}%"></i><b>${endless ? "∞" : hp + "/" + max}${block ? " · " + block + " block" : ""}</b></div>`;
-}
-const powers = list => `<div class="powers">${list.map(p => `<span class="power${p.bad ? " bad" : ""}">${img(p.icon) || esc(p.name)}${p.amount || ""}</span>`).join("")}</div>`;
-const enemyHtml = e => `<div class="intents">${e.intents.map(i => `<span class="intent">${img(i.icon) || esc(i.title)}${esc(i.label)}</span>`).join("")}</div><div class="name">${esc(e.name)}</div>${bar(e.hp, e.maxHp, e.block, e.endless)}${powers(e.powers)}`;
-
 function potionHtml(list) {
-  return (list ?? []).map((p, i) => p ? `<div class="potion${sel?.potion === i ? " on" : ""}" data-tap="potion ${i}">${img(p.icon) || esc(p.name)}</div>` : `<div class="potion empty"></div>`).join("");
+  return (list ?? []).map((p, i) => p ? `<div class="potion${S.combat?.thrown === i ? " on" : ""}" data-tap="potion ${i}">${img(p.icon) || esc(p.name)}</div>` : `<div class="potion empty"></div>`).join("");
 }
 
 function draw() {
   const c = S?.combat;
   $("fight").hidden = !c; $("idle").hidden = !!c;
-  if (!c) { sel = null; hand.clear(); $("hand").replaceChildren(); drawIdle(); drawSheet(); return; }
-  const aiming = sel && target(sel)?.aims;
-  cls($("enemies"), aiming ? "aim" : "");
-  put($("enemies"), c.enemies.map(e => `<div class="enemy${e.canTarget ? " can" : ""}" data-tap="enemy ${e.id}">${enemyHtml(e)}</div>`).join(""));
-
-  const h = S.hero, extra = [];
-  if (c.stars !== null) extra.push(`★ ${c.stars}`);
-  if (c.arrows) extra.push(`Arrows ${c.arrows.ready}/${c.arrows.slots}`);
-  if (c.orbs) extra.push(c.orbs.list.map(o => `${img(o.icon) || esc(o.name)}${o.passive}`).join(" ") + " ○".repeat(Math.max(0, c.orbs.slots - c.orbs.list.length)));
-  for (const p of c.pets) extra.push(`${esc(p.name)} ${p.hp}/${p.maxHp}${p.block ? " +" + p.block : ""}`);
-  put($("heroTile"), `${img(h.icon)}<div>${bar(h.hp, h.maxHp, c.block)}${extra.length ? `<div class="extra">${extra.map(x => `<span class="extra">${x}</span>`).join("")}</div>` : ""}${c.powers.length || !extra.length ? powers(c.powers) : ""}</div>`);
+  if (!c) { hand.clear(); $("hand").replaceChildren(); drawIdle(); drawSheet(); return; }
   put($("potions"), potionHtml(S.potions));
   put($("energy"), `${img(c.energyIcon)}<b>${c.energy}/${c.maxEnergy}</b>`);
   for (const k of ["draw", "discard", "exhaust"]) put($(k), `${img(UI + k + "_pile.png") || k}<b>${c[k]}</b>`);
   const confirming = !!c.picking;
   put($("end"), `${img(UI + "end_turn_button.png")}<b>${confirming ? "Confirm" : c.canAct ? "End turn" : "Wait"}</b>`);
   cls($("end"), (confirming ? c.picking.canConfirm : c.canAct && endedRound !== c.round) ? "" : "off");
-  const t = sel && target(sel);
-  $("hint").textContent = c.picking ? c.picking.text || "Choose cards" : t ? (t.aims && targets().length > 1 ? "Tap an enemy" : "Tap again to play") : c.overlay ? "Choose on the top screen" : "";
+  const t = held(c);
+  $("cancel").hidden = !t || !!c.picking;
+  $("hint").textContent = c.picking ? c.picking.text || "Choose cards" : t ? (t.aims ? `Tap an ${t.aims} on the top screen` : "Tap again to play") : c.overlay ? "Choose on the top screen" : "";
   drawHand(c);
   drawSheet();
 }
@@ -183,7 +145,7 @@ const hand = new Map();      // card id -> its element
 function drawHand(c) {
   const box = $("hand"), W = box.clientWidth, H = box.clientHeight, n = c.hand.length;
   // One row, overlapping like the game's own hand when it gets full.
-  const w = Math.min(H * RATIO, W / 3), tall = w / RATIO, seen = new Set();
+  const w = Math.min((H - LIFT) * RATIO, W / 2.7), tall = w / RATIO, seen = new Set();
   const step = n > 1 ? Math.min(w, (W - w) / (n - 1)) : 0, left = (W - w - step * (n - 1)) / 2;
   c.hand.forEach((k, i) => {
     seen.add(k.id);
@@ -194,14 +156,12 @@ function drawHand(c) {
     // Until a changed card's new picture arrives, its last one stays.
     if (url) el._last = url;
     put(el, el._last ? `<img src="${el._last}" alt="">` : `<div class="plain"><b>${esc(k.cost)} · ${esc(k.name)}</b>${esc(k.text)}</div>`);
-    const on = sel?.card === k.id || k.pick === "picked";
+    const on = !c.picking && c.selected === k.id || k.pick === "picked";
     cls(el, "card " + (c.picking ? (k.pick ? "can" : "no") : k.gold ? "gold" : k.playable ? "can" : "no") + (on ? " on" : ""));
-    const grow = on ? 1.16 : 1;
-    let x = left + i * step - w * (grow - 1) / 2, y = (H - tall * grow) / 2;
-    x = Math.max(0, Math.min(W - w * grow, x)); 
-    el.style.zIndex = on ? 50 : i;
+    // A chosen card rises where it is, so the cards beside it can still be tapped.
+    el.style.zIndex = i;
     el.style.width = w + "px"; el.style.height = tall + "px";
-    el.style.transform = `translate(${x}px,${y}px) scale(${grow})`;
+    el.style.transform = `translate(${left + i * step}px,${(H - tall + LIFT) / 2 - (on ? LIFT : 0)}px)`;
   });
   for (const [id, el] of hand) if (!seen.has(id)) { el.remove(); hand.delete(id); }
 }
@@ -215,7 +175,6 @@ function drawIdle() {
 
 // ---- the sheet: piles, a large card, enemy and potion details
 const row = (icon, name, text) => `<div class="row">${img(icon)}<div><b>${esc(name)}</b><p>${esc(text)}</p></div></div>`;
-const powerRows = list => list.map(p => row(p.icon, p.name + (p.amount ? " " + p.amount : ""), p.text)).join("");
 function drawSheet() {
   const c = S?.combat;
   let title = "", body = "", acts = "";
@@ -223,12 +182,7 @@ function drawSheet() {
     if (!c) sheet = null;
     else { title = `${sheet.name[0].toUpperCase() + sheet.name.slice(1)} pile (${sheet.cards.length})`; body = sheet.cards.length ? `<div class="grid">${sheet.cards.map(k => `<div data-tap="zoom ${esc(k.picture)}">${img(k.picture) || `<div class="plain"><b>${esc(k.cost)} · ${esc(k.name)}</b>${esc(k.text)}</div>`}</div>`).join("")}</div>` : "Empty"; }
   } else if (sheet?.kind === "zoom") { body = `<div class="big" data-tap="close">${img(sheet.picture)}</div>`; }
-  else if (sheet?.kind === "enemy") {
-    const e = c?.enemies.find(e => e.id === sheet.id);
-    if (!e) sheet = null; else { title = e.name; body = e.intents.map(i => row(i.icon, i.title + (i.label ? " " + i.label : ""), i.text)).join("") + powerRows(e.powers); }
-  } else if (sheet?.kind === "me") {
-    if (!c) sheet = null; else { title = S.hero.name; body = (c.orbs?.list ?? []).map(o => row(o.icon, o.name, `Passive ${o.passive}, evoke ${o.evoke}`)).join("") + powerRows(c.powers) + c.pets.map(p => row(null, p.name, `${p.hp}/${p.maxHp} HP`) + powerRows(p.powers)).join("") || "No effects"; }
-  } else if (sheet?.kind === "potion") {
+  else if (sheet?.kind === "potion") {
     const p = S?.potions?.[sheet.slot];
     if (!p || p.name !== sheet.name) sheet = null;
     else {
@@ -242,46 +196,34 @@ function drawSheet() {
 }
 
 // ---- taps
-function target(s) { return s.card !== undefined ? S.combat?.hand.find(k => k.id === s.card) : S.potions?.[s.potion]; }
-const targets = () => S.combat.enemies.filter(e => e.canTarget);
 function toast(text) { $("toast").textContent = text; $("toast").hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { $("toast").hidden = true; }, 1800); }
-function fire(id) {
-  const t = target(sel);
-  if (t) send(sel.card !== undefined ? `play ${sel.card} ${id ?? "-"}` : `potion ${sel.potion} ${id ?? "-"} ${t.name}`);
-  sel = null;
-}
+// The card or potion the game is holding ready. A tap marks it here at once; the game's next word on it wins.
+const held = c => c.hand.find(k => k.id === c.selected) ?? S.potions?.[c.thrown];
 const TAP = {
   card(id) {
     const c = S.combat, k = c?.hand.find(k => k.id === +id);
     if (!k) return;
     if (c.picking) { if (k.pick) send("pick " + k.id); return; }
-    if (sel?.card === k.id) {
-      const e = targets();
-      if (!k.aims) fire(); else if (e.length === 1) fire(e[0].id); else sel = null;
-    } else if (k.playable) sel = { card: k.id };
-    else { sel = null; toast(c.canAct ? k.why || "Can't be played now" : "Not your turn"); }
+    if (c.selected === k.id) { send(k.aims ? "cancel" : "play " + k.id); c.selected = null; }
+    else if (k.playable) { send("select " + k.id); c.selected = k.id; c.thrown = null; }
+    else toast(c.canAct ? k.why || "Can't be played now" : "Not your turn");
   },
-  enemy(id) {
-    const e = S.combat?.enemies.find(e => e.id === +id);
-    if (!e) return;
-    if (sel && target(sel)?.aims) { if (e.canTarget) fire(e.id); } else { sel = null; sheet = { kind: "enemy", id: e.id }; }
-  },
+  cancel() { const c = S.combat; if (c) { send("cancel"); c.selected = c.thrown = null; } },
   end() {
     const c = S.combat;
     if (c.picking) { if (c.picking.canConfirm) send("confirm"); return; }
     if (!c.canAct || endedRound === c.round) return;
-    sel = null; endedRound = c.round; send("end " + c.round);
+    c.selected = c.thrown = null; endedRound = c.round; send("end " + c.round);
     setTimeout(() => { if (S?.combat?.canAct && S.combat.round === endedRound) { endedRound = -1; draw(); } }, 2500);
   },
-  me() { sheet = { kind: "me" }; },
   pile(name) { send("pile " + name); },
   zoom(picture) { sheet = { kind: "zoom", picture, back: sheet }; },
-  potion(slot) { const p = S.potions?.[slot]; if (p) { sel = null; sheet = { kind: "potion", slot: +slot, name: p.name }; } },
+  potion(slot) { const p = S.potions?.[slot]; if (p) sheet = { kind: "potion", slot: +slot, name: p.name }; },
   use(slot) {
     const p = S.potions[slot], c = S.combat;
     if (!p.usable || !S.canUsePotions || (c ? !c.canAct : p.combatOnly || p.aims)) return;
-    sheet = null; sel = { potion: +slot };
-    if (!p.aims) fire(); else if (targets().length === 1) fire(targets()[0].id);
+    sheet = null; send(`potion ${slot} ${p.name}`);
+    if (c) { c.selected = null; c.thrown = p.aims ? +slot : null; }
   },
   drop(slot) { send(`discard ${slot} ${S.potions[slot].name}`); sheet = null; },
   close() { sheet = sheet?.back ?? null; },
@@ -302,7 +244,7 @@ addEventListener("pointerup", e => {
   if (!p) return;
   clearTimeout(p.hold);
   if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 14 || named(e) !== p.name) return;
-  if (!p.name) { if (sel) { sel = null; draw(); } return; }
+  if (!p.name) return;
   const cut = p.name.indexOf(" "), verb = cut < 0 ? p.name : p.name.slice(0, cut);
   if (!S && verb !== "close") return;
   DD?.haptic?.(10);
@@ -316,7 +258,6 @@ addEventListener("resize", draw);
 function receive(m) {
   if (m.type === "state") {
     S = m;
-    if (sel && !(sel.card !== undefined ? target(sel)?.playable : target(sel) && m.combat?.canAct)) sel = null;
     draw();
   } else if (m.type === "art") gotArt(m);
   else if (m.type === "pile") { sheet = { kind: "pile", name: m.name, cards: m.cards }; draw(); }
@@ -326,7 +267,7 @@ if (DD) {
   DD.onStatus(st => {
     link = st;
     if (st === "connected") { for (const [k, u] of art) if (!u) art.delete(k); send("hello"); }
-    else { S = null; sel = null; sheet = null; }
+    else { S = null; sheet = null; }
     draw();
   });
   DD.onMessage(text => { let m; try { m = JSON.parse(text); } catch (e) { return; } receive(m); });

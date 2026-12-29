@@ -3,7 +3,7 @@
   "name": "Second Screen",
   "author": "Local build",
   "description": "Connects the game to a companion panel on a second screen.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "min_game_version": "0.115.0",
   "has_pck": false,
   "has_dll": true,

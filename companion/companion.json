@@ -2,7 +2,7 @@
   "format": 1,
   "id": "sts2-second-screen",
   "name": "Slay the Spire 2 Second Screen",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": "Local build",
   "description": "A companion panel for Slay the Spire 2. Needs the Second Screen mod in the game's mods folder.",
   "games": [{ "steam": 2868840 }],
