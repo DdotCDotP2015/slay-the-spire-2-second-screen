@@ -49,3 +49,7 @@ Needs the .NET 9 SDK in `tools/dotnet`, `sts2.dll` and `GodotSharp.dll` from the
 `workshop/` is the folder for [Mega Crit's uploader](https://github.com/megacrit/sts2-mod-uploader); `./build.sh` fills its `content/`. The title, text, tags and picture are in there; it starts out private. `image.png` is drawn from `image.html` and holds no game art. Keep the `mod_id.txt` and `uploaded_content.txt` that the uploader adds. The rules are at <https://megacrit.com/sts2-mod-rules/>.
 
 Game files, decompiled code and game art never go in this repo. The panel gets its art from the running game.
+
+## Licence
+
+[MIT](LICENSE), for the code in this repo. Slay the Spire 2 and its art belong to Mega Crit. This is a fan project, not made or endorsed by Mega Crit or DroidDeck.

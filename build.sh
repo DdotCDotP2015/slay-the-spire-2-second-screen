@@ -44,9 +44,9 @@ cmp -s "$root/mod/SecondScreen.json" "$root/dist/SecondScreen/SecondScreen.json"
 stage="$(mktemp -d "$root/work/package.XXXXXX")"
 trap 'rm -rf "$stage"' EXIT
 mkdir "$stage/page" "$stage/game"
-cp "$root/companion/companion.json" "$stage/"
+cp "$root/companion/companion.json" "$root/LICENSE" "$stage/"
 cp "$root/panel/index.html" "$stage/page/"
 cp -R "$root/dist/SecondScreen" "$stage/game/"
-(cd "$stage" && zip -qXDr new.zip companion.json page game)
+(cd "$stage" && zip -qXDr new.zip companion.json LICENSE page game)
 mv -f "$stage/new.zip" "$root/dist/sts2-second-screen.ddcompanion"
 echo "Built dist/sts2-second-screen.ddcompanion"
