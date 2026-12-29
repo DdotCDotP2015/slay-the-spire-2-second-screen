@@ -64,6 +64,7 @@ The same shape as the Void War companion. Only the game side changes: a normal m
 - A picture source that is kept must not hold on to a node: the node goes with its run. `Art.Offer` always keeps the newest source.
 - A card can change between being asked for and being drawn. `CardPictures` works out its key again just before drawing, or the old key would keep the new numbers.
 - Round numbers start again in every fight, so the panel forgets the ended round when a fight is over.
+- Positions from `droiddeckctl ui dump` can be lower than what is drawn on the bottom screen. Tap by screenshot, or use `ui click`.
 - The console's `room` and `event` commands do not close what is on top. Leave the Crystal Sphere or a forced pick first.
 
 ## Tested
@@ -73,7 +74,8 @@ The same shape as the Void War companion. Only the game side changes: a normal m
 - Installing the package adds the mod; turning the companion off removes it and the `mods` folder; turning it on brings back the same files.
 - The game loads the mod from there, the panel connects, shows a run and picks up a card.
 - Installing the package again with the game open leaves the panel connected.
-- Not tested: importing the file through DroidDeck's own menus, the game's first-time question about mods, and a Workshop copy alongside.
+- Through DroidDeck's own menus: Remove takes the mod out of the game, Import brings the package in switched off, and the game's Bottom-screen companion setting switches it on and adds the mod.
+- Not tested: the game's first-time question about mods, and a Workshop copy alongside.
 
 0.6.2 on the Thor, same day and game version, after a full code review:
 
