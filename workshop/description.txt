@@ -4,7 +4,7 @@ Play from the bottom screen of a dual-screen handheld such as the AYN Thor.
 
 [h2]On the bottom screen[/h2]
 [list]
-[*]Your hand, energy, block, piles and End Turn. Tap an attack to aim it, tap it again to play it.
+[*]Your hand, energy, piles, full deck and End Turn. Tap an attack to aim it, tap it again to play it.
 [*]Potions: use, aim or discard.
 [*]Card rewards, loot, events, rest sites, treasure and every "choose a card" screen.
 [*]Hold a card to read it.

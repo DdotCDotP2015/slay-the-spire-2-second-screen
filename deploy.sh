@@ -35,7 +35,7 @@ command -v adb >/dev/null || die "adb not found (see README)."
 [ "$(adb get-state 2>/dev/null)" = device ] || die "No device. Connect it and allow debugging."
 
 if [ -z "${DD_LEASE:-}" ]; then
-    DD_LEASE="$(python3 "$ctl" reserve --purpose "mod deploy" --minutes 10 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin).get("lease") or "")')"
+    DD_LEASE="$(python3 "$ctl" reserve --purpose "mod deploy" --minutes 10 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin).get("lease") or "")' || true)"
     [ -n "$DD_LEASE" ] || die "The device is in use by another droiddeckctl session."
     export DD_LEASE
     trap 'python3 "$ctl" release >/dev/null 2>&1 || true' EXIT

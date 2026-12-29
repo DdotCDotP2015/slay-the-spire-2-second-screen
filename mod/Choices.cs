@@ -4,7 +4,6 @@ using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.UI;
-using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
@@ -59,7 +58,7 @@ public static class Choices
 
     public static string? Do(int id)
     {
-        if (GameState.Me() is not { } me || Current(me) is not { } choice) return "Not possible right now";
+        if (GameState.Me() is not { } me || Current(me) is not { } choice) return Commands.NotNow;
         if (choice.Options.Concat(choice.Buttons).FirstOrDefault(o => o.Id == id) is not { } option) return "That choice is gone";
         if (option.Why != null) return option.Why;
         // The game needs a moment to act on a tap, and a second one then could count twice.

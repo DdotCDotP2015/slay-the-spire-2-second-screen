@@ -8,7 +8,6 @@ using MegaCrit.Sts2.Core.Entities.Potions;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
-using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
 using MegaCrit.Sts2.Core.Nodes.Screens.Overlays;
@@ -16,7 +15,7 @@ using MegaCrit.Sts2.Core.Runs;
 
 namespace SecondScreen;
 
-// Reads the game. Together with Commands and CardPictures this is all that touches the game's own types.
+// Reads the run, the fight and the hand. Choices reads the other screens.
 public static class GameState
 {
     private sealed class Tag { public int Id; }
@@ -60,16 +59,10 @@ public static class GameState
         return new
         {
             type = "state",
-            mod = typeof(GameState).Assembly.GetName().Version?.ToString(3),
-            inRun = run != null,
-            floor = run?.TotalFloor,
             hero = me == null ? null : new
             {
                 name = Text.Of(() => me.Character.Title),
                 icon = Art.Offer("hero:" + me.Character.Id.Entry, () => me.Character.IconTexture),
-                hp = me.Creature.CurrentHp,
-                maxHp = me.Creature.MaxHp,
-                gold = me.Gold,
             },
             potions = me?.PotionSlots.Select(Potion).ToList(),
             emptyPotion = me == null ? null : Commands.EmptyBottle(),
@@ -93,16 +86,14 @@ public static class GameState
     // What has to be tapped on the top screen, if anything.
     public static string? Aims(TargetType type) => type switch { TargetType.AnyEnemy => "enemy", TargetType.AnyAlly => "ally", _ => null };
 
-    private static object? Potion(PotionModel? potion, int slot) => potion == null ? null : new
+    private static object? Potion(PotionModel? potion) => potion == null ? null : new
     {
-        slot,
         name = Text.Of(() => potion.Title),
         text = Text.Of(() => potion.DynamicDescription),
         icon = Art.Offer("potion:" + potion.Id.Entry, () => potion.Image),
         aims = Aims(potion.TargetType),
         usable = potion.Usage != PotionUsage.Automatic && !potion.IsQueued && potion.PassesCustomUsabilityCheck,
         combatOnly = potion.Usage == PotionUsage.CombatOnly,
-        queued = potion.IsQueued,
     };
 
     private static object Combat(Player me)
@@ -148,26 +139,35 @@ public static class GameState
 
     public static object Card(CardModel card, PileType pile, bool canAct, HashSet<CardModel>? pickable, List<CardModel>? picked)
     {
-        UnplayableReason reason = UnplayableReason.None;
-        bool playable = pile == PileType.Hand && card.CanPlay(out reason, out _);
-        string cost = card.EnergyCost.CostsX ? "X" : card.EnergyCost.GetAmountToSpend().ToString();
-        string text;
-        try { text = Text.Plain(card.GetDescriptionForPile(pile, null)); } catch (Exception) { text = ""; }
+        var (cost, text, playable, reason) = LookOf(card, pile);
         return new
         {
             id = IdOf(card),
             name = card.Title,
             cost,
             text,
-            kind = card.Type.ToString(),
             aims = Aims(card.TargetType),
             playable = playable && canAct,
             why = playable || pile != PileType.Hand ? null : Why(reason),
             gold = playable && canAct && card.ShouldGlowGold,
             red = pile == PileType.Hand && canAct && card.ShouldGlowRed, // also when it can't be played
             pick = picked?.Contains(card) == true ? "picked" : pickable?.Contains(card) == true ? "open" : null,
-            picture = CardPictures.Offer(card, pile, $"{cost}|{text}|{reason}"),
+            picture = CardPictures.Offer(card, pile, new(cost, text, playable, reason)),
         };
+    }
+
+    // What is written on a card right now.
+    public readonly record struct Look(string Cost, string Text, bool Playable, UnplayableReason Reason);
+
+    public static Look LookOf(CardModel card, PileType pile)
+    {
+        var reason = UnplayableReason.None;
+        bool playable = pile == PileType.Hand && card.CanPlay(out reason, out _);
+        string cost = card.EnergyCost.CostsX ? "X" : card.EnergyCost.GetAmountToSpend().ToString();
+        string text;
+        // As in Text.Of: an empty text beats losing the whole state.
+        try { text = Text.Plain(card.GetDescriptionForPile(pile, null)); } catch (Exception) { text = ""; }
+        return new(cost, text, playable, reason);
     }
 
     private static string Html(Color colour) => "#" + colour.ToHtml(false);

@@ -12,6 +12,10 @@ die() { echo "error: $*" >&2; exit 1; }
 [ $# -le 1 ] || die "expected at most one argument"
 case "${1:-}" in ""|--package-only) ;; *) die "unknown option: $1" ;; esac
 
+# The version is written in three places.
+versions="$(sed -nE 's/.*("version": "|<Version>)([0-9.]+).*/\2/p' "$root/mod/SecondScreen.json" "$root/mod/SecondScreen.csproj" "$root/companion/companion.json" | sort -u)"
+[ "$(wc -l <<< "$versions")" -eq 1 ] || die "Versions differ: $(echo $versions)"
+
 mkdir -p "$root/work" "$root/dist"
 if [ -z "${1:-}" ]; then
     [ -x "$dotnet" ] || die ".NET SDK not found at $dotnet (see README)."
@@ -24,7 +28,7 @@ if [ -z "${1:-}" ]; then
         version="$(basename "$ref")"; version="${version#ref-}"
         "$dotnet" build "$root/mod" -c Release -o "$root/work/build-check" -v quiet --no-incremental -p:GameRef="${ref%/}"
         cmp -s "$root/work/build/SecondScreen.dll" "$root/work/build-check/SecondScreen.dll" || die "The mod does not fit game version $version."
-        echo "Fits game version $version"
+        echo "Public members fit game version $version"
     done
     rm -rf "$root/work/build-check"
     mkdir "$root/dist/SecondScreen"

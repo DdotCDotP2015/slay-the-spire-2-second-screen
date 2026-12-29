@@ -19,22 +19,24 @@ namespace SecondScreen;
 // Carries out taps. Each returns null, or the reason it was refused. The game's own checks decide.
 public static class Commands
 {
-    private const string NotNow = "Not possible right now", Gone = "That card has left your hand";
+    public const string NotNow = "Not possible right now";
+    private const string Gone = "That card has left your hand", CantPlay = "That card can't be played now", PotionGone = "That potion is gone";
+    private const ulong Patience = 500; // milliseconds the game gets to follow a tap
 
     private static CardModel? _next;
     private static ulong _nextUntil;
     private static PotionModel? _thrown;
-    private static ulong _aimUntil, _fireUntil;
+    private static ulong _thrownUntil, _aimUntil, _fireUntil;
 
     // Picks a card up in the game, as its number keys do: it then waits for a tap on the top screen.
     public static string? Select(int cardId)
     {
         if (GameState.Me() is not { } me || !Ready(me)) return NotNow;
         if (InHand(me, cardId) is not { } card) return Gone;
-        if (!card.CanPlay()) return "That card can't be played now";
+        if (!card.CanPlay()) return CantPlay;
         PutDown();
         _next = card;
-        _nextUntil = _aimUntil = Time.GetTicksMsec() + 500;
+        _nextUntil = _aimUntil = Time.GetTicksMsec() + Patience;
         // The game lets a card without a target follow the pointer, which is wherever the top screen was last touched. It goes just above the hand.
         if (GameState.Aims(card.TargetType) == null && NPlayerHand.Instance?.GetViewport() is { } view) MovePointer(view, view.GetVisibleRect().Size * new Vector2(0.5f, 0.75f));
         return null;
@@ -45,7 +47,7 @@ public static class Commands
     {
         if (GameState.Me() is not { } me || !Ready(me)) return NotNow;
         if (Selected() == null && Thrown() == null) return NotNow;
-        _fireUntil = Time.GetTicksMsec() + 500;
+        _fireUntil = Time.GetTicksMsec() + Patience;
         return null;
     }
 
@@ -53,6 +55,8 @@ public static class Commands
     public static void OnFrame()
     {
         Aim();
+        // However the aiming ended, the next potion aimed on the top screen is not this one.
+        if (_thrown != null && Time.GetTicksMsec() > _thrownUntil && Thrown() == null) _thrown = null;
         if (_next is not { } card || NPlayerHand.Instance is not { } hand) return;
         if (Time.GetTicksMsec() > _nextUntil) _next = null;
         if (_next == null || hand.InCardPlay) return;
@@ -129,6 +133,7 @@ public static class Commands
     {
         var held = Selected();
         _next = null;
+        _thrown = null;
         _aimUntil = _fireUntil = 0;
         if (NTargetManager.Instance is { IsInSelection: true } aim) aim.CancelTargeting();
         if (held != null) NPlayerHand.Instance?.TryCancelCardPlay(held);
@@ -141,7 +146,7 @@ public static class Commands
         if (GameState.Me() is not { } me || !Ready(me)) return NotNow;
         if (InHand(me, cardId) is not { } card) return Gone;
         if (GameState.Aims(card.TargetType) != null) return "Choose a target on the top screen";
-        if (!card.CanPlay()) return "That card can't be played now";
+        if (!card.CanPlay()) return CantPlay;
         PutDown();
         return card.TryManualPlay(null) ? null : NotNow;
     }
@@ -157,14 +162,15 @@ public static class Commands
 
     public static string? UsePotion(int slot, string name)
     {
-        if (GameState.Me() is not { } me || PotionAt(me, slot, name) is not { } potion) return "That potion is gone";
+        if (GameState.Me() is not { } me || PotionAt(me, slot, name) is not { } potion) return PotionGone;
         if (potion.IsQueued || potion.Usage == PotionUsage.Automatic || !me.CanUseOrRemovePotions || !potion.PassesCustomUsabilityCheck) return NotNow;
         if (CombatManager.Instance.IsInProgress ? !Ready(me) : potion.Usage == PotionUsage.CombatOnly) return NotNow;
         if (NRun.Instance?.GlobalUi.TopBar.PotionContainer is not { } belt || Belt(belt).FirstOrDefault(h => h.Potion?.Model == potion) is not { } holder) return NotNow;
         PutDown();
         TouchMode();
         _thrown = potion;
-        if (GameState.Aims(potion.TargetType) == "enemy") _aimUntil = Time.GetTicksMsec() + 500;
+        _thrownUntil = Time.GetTicksMsec() + Patience;
+        if (GameState.Aims(potion.TargetType) == "enemy") _aimUntil = Time.GetTicksMsec() + Patience;
         // The game's own Use button: a potion that needs a target then waits for a tap on the top screen.
         TaskHelper.RunSafely(holder.UsePotion());
         return null;
@@ -172,9 +178,9 @@ public static class Commands
 
     public static string? DiscardPotion(int slot, string name)
     {
-        if (GameState.Me() is not { } me || PotionAt(me, slot, name) is not { } potion) return "That potion is gone";
+        if (GameState.Me() is not { } me || PotionAt(me, slot, name) is not { } potion) return PotionGone;
         if (potion.IsQueued || !me.CanUseOrRemovePotions) return NotNow;
-        _ = PotionCmd.Discard(potion);
+        TaskHelper.RunSafely(PotionCmd.Discard(potion));
         return null;
     }
 

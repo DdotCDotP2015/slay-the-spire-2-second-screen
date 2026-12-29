@@ -9,7 +9,7 @@ public static class Art
 
     public static string Offer(string key, Func<Texture2D?> picture, Color? tint = null)
     {
-        Known.TryAdd(key, (picture, tint ?? Colors.White));
+        Known[key] = (picture, tint ?? Colors.White); // the newest source: older ones may belong to a run that has ended
         return key;
     }
 

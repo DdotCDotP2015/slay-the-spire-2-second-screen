@@ -50,10 +50,11 @@ public static class ModEntry
         try { Commands.OnFrame(); }
         catch (Exception e) { Log("selecting a card failed: " + e); }
 
-        if (_link!.ClientCount == 0) return;
+        // Also without a panel, so a drawing that was under way gets finished and put away.
         try { CardPictures.OnFrame(); RoomPicture.OnFrame(); }
         catch (Exception e) { Log("drawing a picture failed: " + e); }
 
+        if (_link!.ClientCount == 0) return;
         if (Time.GetTicksMsec() < _nextState) return;
         _nextState = Time.GetTicksMsec() + 100;
         string state;
@@ -80,7 +81,6 @@ public static class ModEntry
         switch (part[0])
         {
             case "hello": break; // send the whole state again, for a panel that has just connected
-            case "ping": Send(client, new { type = "pong" }); break;
             case "art": Art.Request(rest, m => Send(client, m)); break;
             case "pile": Send(client, GameState.Pile(rest)); break;
             case "select": refused = Commands.Select(int.Parse(rest)); break;
@@ -96,7 +96,7 @@ public static class ModEntry
             case "confirm": refused = Commands.ConfirmPick(); break;
         }
         // The panel shows a tap at once, so it is told how things stand even when nothing changed.
-        if (part[0] is not ("ping" or "art" or "pile")) _lastState = "";
+        if (part[0] is not ("art" or "pile")) _lastState = "";
         if (refused != null) Send(client, new { type = "refused", text = refused });
     }
 }
